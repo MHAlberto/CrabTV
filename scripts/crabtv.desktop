@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=CrabTV
+Exec=/usr/bin/crabtv start
+Icon=video-display
+Terminal=false
+Categories=AudioVideo;Video;

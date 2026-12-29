@@ -1,0 +1,35 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+bin=${1:-target/release/crabtv}
+version=$("$bin" version)
+deb="crabtv_${version/-/\~}_amd64.deb"
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+root=$tmp/package
+install -Dm755 "$bin" "$root/usr/bin/crabtv"
+install -Dm644 apps.json "$root/usr/share/crabtv/apps.json"
+install -Dm644 scripts/crabtv.desktop "$root/usr/share/applications/crabtv.desktop"
+mkdir "$root/DEBIAN"
+cat > "$root/DEBIAN/control" <<EOF
+Package: crabtv
+Version: ${version/-/\~}
+Architecture: amd64
+Maintainer: CrabTV <MHAlberto@users.noreply.github.com>
+Depends: xdotool, wireplumber, procps, coreutils
+Recommends: gnome-control-center
+Description: Lanzador multimedia con mando web para sesiones Xorg
+ Requiere Google Chrome para Linux instalado por separado.
+EOF
+dpkg-deb --root-owner-group -Zxz --build "$root" "$deb"
+dpkg-deb -x "$deb" "$tmp/check"
+export XDG_CONFIG_HOME=$tmp/config
+cli=$tmp/check/usr/bin/crabtv
+"$cli" enable
+"$cli" enable
+test -f "$XDG_CONFIG_HOME/autostart/crabtv.desktop"
+"$cli" disable
+"$cli" disable
+test ! -f "$XDG_CONFIG_HOME/autostart/crabtv.desktop"
+sha256sum "$deb" > SHA256SUMS
+sha256sum -c SHA256SUMS
