@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CrabTV — Tu PC con Ubuntu en la tele</title>
+<meta name="description" content="Convierte un PC Ubuntu en un centro multimedia con mando web, inicio automático opcional y accesos personalizados.">
+<link rel="icon" href="images/crabtv.png">
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<header><a class="logo" href="#inicio"><img src="images/crabtv.png" alt="">CrabTV</a>
+<nav><a href="#pruebas">Capturas</a><a href="#instalar">Instalación</a><a href="#proyecto">Proyecto</a></nav>
+<a class="repo" href="https://github.com/MHAlberto/CrabTV">GitHub ↗</a></header>
+<main>
+<section id="inicio">
+<div class="copy">
+<p class="eyebrow"><span></span> Ubuntu 24.04 · AMD64</p>
+<h1>Tu PC en la tele.<br>El mando en<br>tu móvil.</h1>
+<p>Conecta el PC por HDMI, abre CrabTV y escanea el QR. Elige qué ver desde el sofá sin instalar nada en el teléfono.</p>
+<div class="actions"><a class="button" data-download href="https://github.com/MHAlberto/CrabTV/releases/download/v0.1.0/crabtv_0.1.0_amd64.deb">Descargar <span data-version>0.1.0</span> ↓</a><button id="play">▶ &nbsp; Ver inicio</button></div>
+<a class="note" href="#instalar">Requisitos y pruebas pendientes ↓</a>
+</div>
+<figure class="devices"><div class="screen"><img src="images/tv.png" alt="Pantalla de TV con las siete plataformas iniciales y el QR"></div><img class="phone" src="images/remote.png" alt="Mando móvil con cruceta y controles de reproducción"></figure>
+</section>
+<section id="pruebas">
+<div class="intro"><h2>Así se usa</h2><p>Capturas del navegador durante las pruebas con el controlador simulado. El QR de ejemplo solo funciona en el entorno de prueba.</p></div>
+<div class="gallery">
+<div class="steps">
+<button aria-pressed="true" data-photo="qr">01 <strong>Vincula el móvil</strong><small>Escanea el QR de tu tele y confirma el PIN de ocho cifras.</small></button>
+<button aria-pressed="false" data-photo="catalog">02 <strong>Elige tus aplicaciones</strong><small>Activa cualquiera de las 13 plataformas o añade tu propia dirección HTTPS.</small></button>
+<button aria-pressed="false" data-photo="touch">03 <strong>Mueve el cursor</strong><small>Cambia al panel táctil para hacer clic, arrastrar o desplazarte.</small></button>
+<button aria-pressed="false" data-photo="start">04 <strong>Enciende y mira</strong><small>El modo TV opcional abre una sesión propia al encender el PC.</small></button>
+</div>
+<a class="shot" href="images/qr.png" target="_blank" rel="noopener"><img id="photo" alt="Vinculación del mando por QR" src="images/qr.png"></a>
+</div></section>
+<section id="instalar">
+<div><h2>Instalar en Ubuntu</h2><p>Necesitas Ubuntu Desktop 24.04 AMD64, una sesión Xorg y <a href="https://www.google.com/chrome/">Google Chrome</a>. El arranque directo requiere GDM3.</p>
+<p>Descarga el <a data-download href="https://github.com/MHAlberto/CrabTV/releases/download/v0.1.0/crabtv_0.1.0_amd64.deb">paquete .deb</a> y su <a data-sums href="https://github.com/MHAlberto/CrabTV/releases/download/v0.1.0/SHA256SUMS">SHA256SUMS</a> en la misma carpeta. Abre ahí una terminal.</p>
+<div class="terminal"><pre id="commands">sha256sum -c SHA256SUMS &amp;&amp;
+sudo apt install ./crabtv_0.1.0_amd64.deb</pre><button id="copy">Copiar</button></div>
+<p>Abre CrabTV desde Aplicaciones. En Ajustes encontrarás el modo TV y el botón para buscar actualizaciones firmadas.</p></div>
+<aside>
+<h3>Antes de activarlo</h3>
+<p>El inicio automático da acceso a tu cuenta a quien encienda el PC. Usa una cuenta dedicada. El mando funciona por HTTP sin cifrar en tu red privada. Escribe las contraseñas en el PC.</p>
+<p>Para volver al inicio habitual desactiva el modo TV y reinicia. También puedes usar <code>sudo crabtv tv-off</code> desde una consola.</p>
+<p><b>Por verificar en equipos reales</b><br>Arranque completo, audio HDMI, suspensión, DRM y móviles físicos. Falta probar el salto entre dos versiones públicas.</p>
+<a href="https://github.com/MHAlberto/CrabTV/blob/main/GUIA.md">Guía técnica ↗</a></aside>
+</section>
+<section id="proyecto"><h2>Acerca de CrabTV</h2>
+<p>El PC ejecuta las plataformas. El móvil solo envía órdenes por la red local. CrabTV reúne un servidor en Rust, una interfaz para TV y un mando web. El escritorio de Ubuntu sigue instalado.</p>
+<p>Proyecto de <a href="https://github.com/MHAlberto">@MHAlberto</a>. Puedes ayudar probando el arranque en distintos equipos, documentando la compatibilidad o proponiendo cambios.</p>
+<div class="links"><a href="https://github.com/MHAlberto/CrabTV/graphs/contributors">Contribuidores ↗</a> <a href="https://github.com/MHAlberto/CrabTV/blob/main/CONTRIBUTING.md">Cómo colaborar ↗</a> <a href="https://github.com/MHAlberto/CrabTV/issues">Reportar un problema ↗</a></div>
+</section></main>
+<footer>CrabTV <span data-version>0.1.0</span> · <a href="https://github.com/MHAlberto/CrabTV/releases">Versiones y firmas</a> · <a href="https://github.com/MHAlberto/CrabTV/actions">Pruebas automáticas</a></footer>
+<dialog><button id="close">Cerrar ×</button><video controls playsinline preload="none" poster="images/start.png" src="images/preview.mp4" aria-label="Demostración del inicio de CrabTV con sonido"></video></dialog>
+</body></html>
