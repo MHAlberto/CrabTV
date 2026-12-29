@@ -38,7 +38,7 @@ fn validation() {
         desktop::registry(include_str!("../apps.json"))
             .unwrap()
             .len(),
-        7
+        13
     );
 }
 #[test]
@@ -64,6 +64,8 @@ fn remote_permissions() {
         "issue",
         "revoke",
         r#"{"op":"quit"}"#,
+        "update",
+        r#"{"op":"toggle","id":"apple"}"#,
         r#"{"op":"autostart","on":true}"#,
         r#"{"op":"power","mode":"Off"}"#,
         r#"{"op":"open","id":"other"}"#,

@@ -1,9 +1,73 @@
 [
- {"id":"netflix","name":"Netflix","url":"https://www.netflix.com/"},
- {"id":"max","name":"HBO Max","url":"https://www.hbomax.com/"},
- {"id":"prime","name":"Prime Video","url":"https://www.primevideo.com/"},
- {"id":"disney","name":"Disney+","url":"https://www.disneyplus.com/"},
- {"id":"stremio","name":"Stremio","url":"https://web.stremio.com/"},
- {"id":"youtube","name":"YouTube","url":"https://www.youtube.com/"},
- {"id":"vix","name":"ViX","url":"https://vix.com/"}
+  {
+    "id": "netflix",
+    "name": "Netflix",
+    "url": "https://www.netflix.com/"
+  },
+  {
+    "id": "max",
+    "name": "HBO Max",
+    "url": "https://www.hbomax.com/"
+  },
+  {
+    "id": "prime",
+    "name": "Prime Video",
+    "url": "https://www.primevideo.com/"
+  },
+  {
+    "id": "disney",
+    "name": "Disney+",
+    "url": "https://www.disneyplus.com/"
+  },
+  {
+    "id": "stremio",
+    "name": "Stremio",
+    "url": "https://web.stremio.com/"
+  },
+  {
+    "id": "youtube",
+    "name": "YouTube",
+    "url": "https://www.youtube.com/"
+  },
+  {
+    "id": "vix",
+    "name": "ViX",
+    "url": "https://vix.com/"
+  },
+  {
+    "id": "apple",
+    "name": "Apple TV",
+    "url": "https://tv.apple.com/",
+    "hidden": true
+  },
+  {
+    "id": "paramount",
+    "name": "Paramount+",
+    "url": "https://www.paramountplus.com/",
+    "hidden": true
+  },
+  {
+    "id": "crunchyroll",
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com/",
+    "hidden": true
+  },
+  {
+    "id": "pluto",
+    "name": "Pluto TV",
+    "url": "https://pluto.tv/",
+    "hidden": true
+  },
+  {
+    "id": "twitch",
+    "name": "Twitch",
+    "url": "https://www.twitch.tv/",
+    "hidden": true
+  },
+  {
+    "id": "plex",
+    "name": "Plex",
+    "url": "https://app.plex.tv/",
+    "hidden": true
+  }
 ]

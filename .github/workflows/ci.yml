@@ -2,6 +2,7 @@ name: Ubuntu
 on:
   push:
     branches: [main]
+    paths-ignore: ['site/**', '.github/workflows/pages.yml']
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -12,8 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
       - run: rustup update stable && rustup default stable && rustup component add rustfmt clippy
@@ -24,6 +25,8 @@ jobs:
       - run: bash scripts/package.sh
       - name: Install, reinstall and remove on disposable runner
         run: |
+          bash -n scripts/update
+          openssl pkey -pubin -in scripts/release.pem -noout
           sudo apt-get update
           sudo apt-get install -y ./crabtv_*.deb xvfb openbox
           crabtv version
@@ -45,17 +48,32 @@ jobs:
             *.deb
             SHA256SUMS
             target/*.png
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
       - run: cargo install cargo-audit --locked && cargo audit
   draft:
-    needs: linux
+    needs: [linux, audit]
     if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
           name: crabtv-amd64
+      - name: Sign verified Debian package
+        env:
+          SIGNING_KEY: ${{ secrets.CRABTV_RELEASE_KEY }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS
+          deb="crabtv_${GITHUB_REF_NAME#v}_amd64.deb"
+          test -f "$deb"
+          openssl dgst -sha256 -sign <(printf '%s\n' "$SIGNING_KEY") -out "$deb.sig" "$deb"
+          openssl dgst -sha256 -verify scripts/release.pem -signature "$deb.sig" "$deb"
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes *.deb SHA256SUMS
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes *.deb *.deb.sig SHA256SUMS

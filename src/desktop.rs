@@ -8,13 +8,12 @@ use std::{
     process::{Child, Command, Stdio},
 };
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct App {
     pub id: String,
-    name: String,
-    #[serde(skip_serializing)]
-    url: String,
+    pub name: String,
+    pub url: String,
     #[serde(default)]
     pub hidden: bool,
 }
@@ -41,11 +40,18 @@ pub fn registry(raw: &str) -> Result<Vec<App>> {
     }
     Ok(apps)
 }
-fn base(key: &str, default: &str) -> Result<PathBuf> {
+pub fn base(key: &str, default: &str) -> Result<PathBuf> {
     Ok(env::var_os(key)
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
-        .unwrap_or(PathBuf::from(env::var_os("HOME").context("Falta HOME")?).join(default)))
+        .unwrap_or(
+            PathBuf::from(
+                env::var_os("HOME")
+                    .or_else(|| env::var_os("USERPROFILE"))
+                    .context("Falta HOME")?,
+            )
+            .join(default),
+        ))
 }
 pub fn config() -> Result<PathBuf> {
     Ok(base("XDG_CONFIG_HOME", ".config")?.join("crabtv"))
@@ -74,7 +80,14 @@ pub fn enable(on: bool) -> Result<()> {
 pub fn apps() -> Result<Vec<App>> {
     let path = config()?.join("apps.json");
     if path.try_exists()? {
-        registry(&fs::read_to_string(path)?)
+        let mut current = registry(&fs::read_to_string(path)?)?;
+        for mut default in registry(include_str!("../apps.json"))? {
+            if !current.iter().any(|app| app.id == default.id) {
+                default.hidden = true;
+                current.push(default);
+            }
+        }
+        Ok(current)
     } else {
         registry(include_str!("../apps.json"))
     }

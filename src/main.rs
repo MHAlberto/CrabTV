@@ -1,4 +1,5 @@
 mod boot;
+mod catalog;
 mod desktop;
 use anyhow::{Result, bail};
 use axum::{
@@ -116,7 +117,7 @@ fn login(site: &Site, login: Login) -> Option<(String, Value)> {
     };
     Some((
         token.clone(),
-        json!({"token":token,"apps":c.apps.iter().filter(|a|!a.hidden).collect::<Vec<_>>(),"address":c.remote,"auto":boot::active(),"dedicated":std::env::var_os("CRABTV_SESSION").is_some(),"sound":desktop::config().is_ok_and(|p|!p.join("muted").exists()),"mock":c.desktop.is_none()}),
+        json!({"token":token,"version":env!("CARGO_PKG_VERSION"),"apps":catalog::visible(&c.apps),"catalog":if site.local{Some(&c.apps)}else{None},"address":c.remote,"auto":boot::active(),"dedicated":std::env::var_os("CRABTV_SESSION").is_some(),"sound":desktop::config().is_ok_and(|p|!p.join("muted").exists()),"mock":c.desktop.is_none()}),
     ))
 }
 fn dispatch(site: &Site, token: &str, raw: &str) -> Result<Value> {
@@ -128,7 +129,7 @@ fn dispatch(site: &Site, token: &str, raw: &str) -> Result<Value> {
     match raw {
         "ping" => {
             return Ok(
-                json!({"pending":c.auth.pin.as_ref().is_some_and(|(_,end,n)| *end>Instant::now() && *n>0),"paired":c.auth.token.as_ref().is_some_and(|(t,_)|c.auth.valid(t))}),
+                json!({"items":catalog::visible(&c.apps),"pending":c.auth.pin.as_ref().is_some_and(|(_,end,n)| *end>Instant::now() && *n>0),"paired":c.auth.token.as_ref().is_some_and(|(t,_)|c.auth.valid(t))}),
             );
         }
         "cancel" if site.local => {
@@ -144,6 +145,25 @@ fn dispatch(site: &Site, token: &str, raw: &str) -> Result<Value> {
             return Ok(json!({"paired":false}));
         }
         _ => (),
+    }
+    if site.local {
+        if raw == "update" {
+            let real = c.desktop.is_some();
+            drop(guard);
+            if !real {
+                return Ok(json!({"update":"Simulación. No se instalan paquetes."}));
+            }
+            return Ok(json!({"update":catalog::update()}));
+        }
+        if let Ok(change) = serde_json::from_str::<catalog::Change>(raw) {
+            let mock = c.desktop.is_none();
+            let ok = catalog::change(&mut c.apps, change, mock);
+            return Ok(if ok.is_ok() {
+                json!({"saved":true,"catalog":c.apps,"items":catalog::visible(&c.apps)})
+            } else {
+                json!({"invalid":true})
+            });
+        }
     }
     let a: Action = serde_json::from_str(raw)?;
     if !site.local
@@ -229,12 +249,13 @@ async fn asset(axum::extract::Path(name): axum::extract::Path<String>) -> Respon
  }
  };
  }
-    serve!("crabtv.png"=>"image/png","stremio.png"=>"image/png","netflix.jpg"=>"image/jpeg","max.jpg"=>"image/jpeg","prime.jpg"=>"image/jpeg","disney.jpg"=>"image/jpeg","youtube.jpg"=>"image/jpeg","vix.jpg"=>"image/jpeg","tick.wav"=>"audio/wav")
+    serve!("crabtv.png"=>"image/png","stremio.png"=>"image/png","netflix.jpg"=>"image/jpeg","max.jpg"=>"image/jpeg","prime.jpg"=>"image/jpeg","disney.jpg"=>"image/jpeg","youtube.jpg"=>"image/jpeg","vix.jpg"=>"image/jpeg","apple.jpg"=>"image/jpeg","paramount.jpg"=>"image/jpeg","crunchyroll.jpg"=>"image/jpeg","pluto.jpg"=>"image/jpeg","twitch.jpg"=>"image/jpeg","plex.jpg"=>"image/jpeg","tick.wav"=>"audio/wav")
 }
 fn routes(site: Site) -> Router {
     let router = Router::new()
         .route("/", get(page))
         .route("/assets/{name}", get(asset))
+        .route("/icon/{id}", get(catalog::icon))
         .route(
             "/qr.js",
             get(|| async {

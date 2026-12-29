@@ -14,6 +14,8 @@ install -Dm644 apps.json "$root/usr/share/crabtv/apps.json"
 install -Dm644 scripts/crabtv.desktop "$root/usr/share/applications/crabtv.desktop"
 mkdir "$root/DEBIAN"
 install -Dm755 scripts/prerm "$root/DEBIAN/prerm"
+install -Dm755 scripts/update "$root/usr/lib/crabtv/update"
+install -Dm644 scripts/release.pem "$root/usr/share/crabtv/release.pem"
 install -Dm755 scripts/session "$root/usr/lib/crabtv/session"
 install -Dm644 scripts/crabtv-session.desktop "$root/usr/share/xsessions/crabtv.desktop"
 install -Dm644 scripts/openbox.xml "$root/usr/share/crabtv/openbox.xml"
@@ -22,7 +24,7 @@ Package: crabtv
 Version: ${version/-/\~}
 Architecture: amd64
 Maintainer: CrabTV <MHAlberto@users.noreply.github.com>
-Depends: xdotool, wireplumber, procps, coreutils, pipewire-bin, openbox, lxpolkit, pkexec, x11-xserver-utils, accountsservice
+Depends: xdotool, wireplumber, procps, coreutils, pipewire-bin, openbox, lxpolkit, pkexec, curl, openssl, ca-certificates, jq, x11-xserver-utils, accountsservice
 Recommends: gnome-control-center
 Description: Lanzador multimedia con mando web para sesiones Xorg
  Requiere Google Chrome para Linux instalado por separado.

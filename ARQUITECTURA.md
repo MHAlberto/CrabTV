@@ -16,7 +16,7 @@ El DOM mantiene foco, diálogo, formularios y controles táctiles. TypeScript es
 
 En Wayland la ruta futura es [RemoteDesktop](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.RemoteDesktop.html) con autorización del usuario, ashpd o zbus y libei donde se admita. Hay que probar persistencia del consentimiento por compositor. No se promete control desatendido. Para audio se usa wpctl y para energía systemctl sujeto a las políticas de la sesión. GNOME conserva pantalla, red y Bluetooth.
 
-[dpkg-deb](https://manpages.debian.org/bookworm/dpkg/dpkg-deb.1.en.html) permite empaquetar el ejecutable, el catálogo y la entrada de escritorio sin scripts de instalación privilegiados. cargo-deb sería otra dependencia de desarrollo. APT gestiona las dependencias del sistema. La sesión X11 instalada en /usr/share/xsessions usa Openbox sin panel ni escritorio GNOME. XDG Autostart queda como opción secundaria. No hay actualizador remoto.
+[dpkg-deb](https://manpages.debian.org/bookworm/dpkg/dpkg-deb.1.en.html) permite empaquetar el ejecutable, el catálogo y la entrada de escritorio sin scripts de instalación privilegiados. cargo-deb sería otra dependencia de desarrollo. APT gestiona las dependencias del sistema. La sesión X11 instalada en /usr/share/xsessions usa Openbox sin panel ni escritorio GNOME. XDG Autostart queda como opción secundaria. Las actualizaciones se inician localmente desde Ajustes.
 
 ## ADR 4 · Modo TV desde el encendido
 
@@ -37,3 +37,11 @@ No se cambia Plymouth ni se altera el cifrado del disco. PipeWire se consulta al
 ## Recursos
 
 El QR se dibuja localmente con [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator). El móvil no entrega la dirección a una API de QR. Los iconos se incluyen para identificar cada plataforma y siguen perteneciendo a sus titulares. Fuentes de las fichas oficiales de [Netflix](https://apps.apple.com/mx/app/id363590051), [HBO Max](https://apps.apple.com/mx/app/id1666653815), [Prime Video](https://apps.apple.com/mx/app/id545519333), [Disney+](https://apps.apple.com/mx/app/id1446075923), [YouTube](https://apps.apple.com/mx/app/id544007664), [ViX](https://apps.apple.com/mx/app/id1531467766) y [Stremio Web](https://web.stremio.com/images/icon_196x196.png). Verificar condiciones de marca antes de una distribución estable.
+
+## ADR 5 · Versiones y catálogo
+
+El actualizador consulta releases/latest en GitHub por HTTPS. Solo admite versiones numéricas mayores y comprueba la firma SHA-256 con la clave pública incluida en el paquete antes de inspeccionar el .deb, restringido a crabtv y amd64. Solo el trabajo de etiquetas firma el binario probado con la clave privada del secreto CRABTV_RELEASE_KEY. La rotación requiere distribuir primero una versión que confíe en la nueva clave. La instalación inicial depende del canal de distribución de GitHub. El usuario autoriza la instalación mediante pkexec.
+
+El editor está disponible en la TV. El móvil recibe nombres e identificadores, sin rutas. Los iconos personalizados se buscan en enlaces icon de la misma procedencia y rutas convencionales. La descarga fija una IPv4 pública, restringe HTTPS y tamaño, omite redirecciones y descarta SVG y HTML como imágenes. La caché se guarda en XDG_CACHE_HOME/crabtv. Visitar sitios en Chrome implica confiar en ellos. No agregues enlaces con credenciales ni tokens.
+
+Iconos adicionales de las fichas oficiales de [Apple TV](https://apps.apple.com/us/app/id1174078549), [Paramount+](https://apps.apple.com/us/app/id530168168), [Crunchyroll](https://apps.apple.com/us/app/id329913454), [Pluto TV](https://apps.apple.com/us/app/id751712884), [Twitch](https://apps.apple.com/us/app/id460177396) y [Plex](https://apps.apple.com/us/app/id383457673).

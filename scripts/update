@@ -1,0 +1,27 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+umask 077
+repo=MHAlberto/CrabTV
+get() {
+  curl -q -fsSL --proto '=https' --proto-redir '=https' --max-redirs 5 --connect-timeout 8 --max-time 90 --max-filesize 52428800 "$1"
+}
+tag=$(get "https://api.github.com/repos/$repo/releases/latest" | jq -er 'select(.draft == false and .prerelease == false) | .tag_name')
+[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+version=${tag#v}
+current=$(dpkg-query -W -f='${Version}' crabtv)
+if ! dpkg --compare-versions "$version" gt "$current"; then exit 0; fi
+if [[ $1 = check ]]; then exit 10; fi
+[[ $1 = install && $EUID = 0 ]]
+dir=$(mktemp -d /var/tmp/crabtv.XXXXXXXX)
+trap 'rm -rf -- "$dir"' EXIT
+cd "$dir"
+deb=crabtv_${version}_amd64.deb
+base=https://github.com/$repo/releases/download/$tag
+get "$base/$deb" > "$deb"
+get "$base/$deb.sig" > signature
+openssl dgst -sha256 -verify /usr/share/crabtv/release.pem -signature signature "$deb"
+[[ $(dpkg-deb -f "$deb" Package) = crabtv ]]
+[[ $(dpkg-deb -f "$deb" Architecture) = amd64 ]]
+[[ $(dpkg-deb -f "$deb" Version) = "$version" ]]
+DEBIAN_FRONTEND=noninteractive apt-get install --only-upgrade --no-remove -y "./$deb"

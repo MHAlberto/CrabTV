@@ -20,13 +20,18 @@
 <footer><span id="hint">Elige una aplicación</span><div id="pin"></div></footer>
 <dialog id="link"><h2>Vincular teléfono</h2><canvas id="large" aria-label="QR del mando"></canvas>
 <p>Escanea el QR e introduce este código</p><strong id="code"></strong><p id="count"></p><button id="done">Cerrar</button></dialog>
+<dialog id="library">
+<div class="flex justify-between items-center"><h2>Aplicaciones</h2><button id="back">Volver</button></div>
+<form id="add"><input aria-label="Nombre" placeholder="Nombre" maxlength="45" required><input type="url" aria-label="Ruta HTTPS" placeholder="https://…" maxlength="900" required><button>Agregar</button></form>
+<p id="feedback">Usa una dirección HTTPS pública. Se buscará el icono del sitio.</p>
+<div id="choices"></div></dialog>
 <dialog id="config"><h2>Ajustes</h2><p id="modeInfo" role="status" class="mb-3"></p><section class="grid grid-cols-2 gap-3">
 <button id="close">Volver</button><button id="auto">Inicio automático</button>
-<button data-page="Sound">Sonido</button><button data-page="Display">Pantalla</button>
+<button id="manage">Aplicaciones</button><button id="update">Buscar actualización</button><button data-page="Sound">Sonido</button><button data-page="Display">Pantalla</button>
 <button data-page="Bluetooth">Bluetooth</button><button data-page="Network">Red</button>
 <button id="sound">Sonidos</button><button id="revoke">Desvincular</button><button id="quit">Salir a Ubuntu</button>
 <button data-power="Suspend">Suspender</button><button data-power="Restart">Reiniciar</button><button data-power="Off">Apagar</button>
-</section></dialog>
+</section><p id="about"></p></dialog>
 </main>
 <main hidden id="phone">
 <form id="pair"><h1>Vincular teléfono</h1><p>En la TV, selecciona Vincular teléfono. Usa solo una red privada de confianza. HTTP sin cifrar.</p>

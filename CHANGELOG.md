@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.1.0
+
+- Catálogo editable desde la TV con 13 plataformas, accesos HTTPS e iconos locales.
+- Actualizaciones de versiones públicas con verificación de firma y autorización administrativa.
+- Web, capturas de pruebas y guía de colaboración.
+- Quedan pendientes el arranque físico con GDM, HDMI, DRM, suspensión, móviles físicos y actualización entre dos versiones públicas.
+
 ## 0.1.0-alpha.3 · En pruebas
 
 - Inicio automático reversible con GDM3 y sesión X11 propia sin escritorio GNOME.

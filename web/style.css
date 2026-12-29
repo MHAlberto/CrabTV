@@ -62,3 +62,15 @@ body:not(.big) header{margin-bottom:1rem}
 #pointer,#entry{margin:1rem 0}
 #pointer label{margin-top:.8rem}
 #pad{background:radial-gradient(#4d607a 1px,transparent 1px) 0 0/14px 14px,#1c273c;font-weight:600}
+
+#config,#library{font-size:.88em}
+#library{width:min(90%,56em)}
+#add,#choices>div{display:flex;gap:.6em;align-items:center;margin:.5em 0}
+#add input{flex:1}
+#choices span{flex:1;min-width:0}
+#choices small{display:block;color:#aab8ce;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#choices button{min-width:6em}
+#feedback,#about{color:#8ce7d5;font-size:.88em;margin:1em 0}
+#library input:focus{outline:3px solid #ff927d}
+.glyph{display:block;font-size:2em;color:#8ce7d5}
+#phone .apps button:has(.glyph){font-size:.6em}

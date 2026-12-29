@@ -66,6 +66,84 @@ function send(data:object|string){
  if(!ready||socket?.readyState!==1)return notice('Sin conexión')
  socket.send(typeof data==='string'?data:JSON.stringify(data))
 }
+type App={id:string,name:string,url?:string,hidden?:boolean,cached?:boolean}
+const library=document.querySelector<HTMLDialogElement>('#library')!
+const feedback=el('#feedback')
+let shown=''
+function placeholder(b:HTMLElement,app:App){
+ const glyph=document.createElement('span')
+ glyph.className='glyph'
+ glyph.textContent='🌐'
+ b.replaceChildren(glyph,document.createTextNode(app.name))
+}
+function icon(app:App){
+ const bundled=['netflix','max','prime','disney','stremio','youtube','vix','apple','paramount','pluto','crunchyroll','twitch','plex']
+ if(!bundled.includes(app.id)&&!app.cached)return null
+ const img=new Image()
+ img.alt=app.name
+ img.onerror=()=>{if(img.parentElement)placeholder(img.parentElement,app)}
+ img.src=app.cached?'/icon/'+app.id:'/assets/'+app.id+(app.id==='stremio'?'.png':'.jpg')
+ return img
+}
+function render(apps:App[]){
+ const key=JSON.stringify(apps)
+ if(shown===key)return
+ shown=key
+ const list=el((tv?'#tv':'#phone')+' .apps')
+ list.replaceChildren()
+ for(const app of apps){
+ const b=document.createElement('button')
+ b.textContent=app.name;b.dataset.id=app.id
+ const img=icon(app)
+ if(img)b.replaceChildren(img)
+ else placeholder(b,app)
+ b.onfocus=()=>{el('#hint').textContent=app.name}
+ b.onclick=()=>send({op:'open',id:app.id})
+ list.append(b)
+ }
+ if(tv){list.append(issue);if(!dialog.open)(list.querySelector('button')||el('#settings')).focus()}
+
+}
+function choices(apps:App[]){
+ const box=el('#choices')
+ const old=document.activeElement as HTMLElement
+ const focus=old.dataset.choice
+ box.replaceChildren()
+ for(const app of apps){
+ const row=document.createElement('div')
+ const label=document.createElement('span')
+ label.textContent=app.name
+ const route=document.createElement('small')
+ route.textContent=app.url||''
+ label.append(route)
+ row.append(label)
+ function option(op:string,text:string){
+ const b=document.createElement('button')
+ b.dataset.choice=app.id+'-'+op
+ b.textContent=text
+ b.onclick=()=>send({op,id:app.id})
+ row.append(b)
+ if(focus===b.dataset.choice)requestAnimationFrame(()=>b.focus())
+ }
+ option('toggle',app.hidden?'Mostrar':'Ocultar')
+ if(app.id.startsWith('user-'))option('remove','Quitar')
+ else option('earlier','↑')
+ box.append(row)
+ }
+}
+el('#manage').onclick=()=>library.showModal()
+el('#back').onclick=()=>library.close()
+el('#add').onsubmit=e=>{
+ e.preventDefault()
+ const fields=document.querySelectorAll<HTMLInputElement>('#add input')
+ send({op:'add',name:fields[0].value,url:fields[1].value})
+}
+el('#update').onclick=()=>{
+ if(confirm('¿Buscar e instalar la última versión firmada de GitHub? Si existe una nueva versión, Ubuntu pedirá autorización.')){
+ el('#modeInfo').textContent='Consultando GitHub…'
+ send('update')
+ }
+}
 function connect(code?:string){
  clearTimeout(retry)
  const token=sessionStorage.getItem('remote')
@@ -89,6 +167,11 @@ function connect(code?:string){
  notice('Vinculación inválida o caducada. Solicita otro código.')
  ws.close();return
  }
+ if(msg.items)render(msg.items)
+ if(msg.catalog)choices(msg.catalog)
+ if(msg.update)el('#modeInfo').textContent=msg.update
+ if(msg.invalid)feedback.textContent='Revisa que el nombre y la dirección HTTPS sean válidos y que no esté repetida.'
+ if(msg.saved){feedback.textContent='Catálogo actualizado.';(el('#add') as HTMLFormElement).reset()}
  if(msg.bootError){el('#auto').textContent='Reintentar cambio de modo TV';el('#modeInfo').textContent='No se aplicó el cambio. Comprueba la autorización y que Ubuntu no tenga otro acceso automático.'}
  if(msg.error)return notice('No se pudo completar la acción. Comprueba la ventana activa y la sesión Xorg.')
  if(msg.apps){
@@ -101,23 +184,8 @@ function connect(code?:string){
  if(tv&&msg.address)drawQR(msg.address)
  if(tv&&!msg.address)el('#hint').textContent='Sin red privada'
  el('#issue').hidden=!msg.address
- const list=el((tv?'#tv':'#phone')+' .apps')
- list.replaceChildren()
- for(const app of msg.apps){
- const b=document.createElement('button')
- b.textContent=app.name;b.dataset.id=app.id
- if(['netflix','max','prime','disney','stremio','youtube','vix'].includes(app.id)){
- const img=new Image()
- img.alt=app.name
- img.src='/assets/'+app.id+(app.id==='stremio'?'.png':'.jpg')
- img.onerror=()=>{b.textContent=app.name}
- b.replaceChildren(img)
- }
- b.onfocus=()=>{el('#hint').textContent=app.name}
- b.onclick=()=>send({op:'open',id:app.id})
- list.append(b)
- }
- if(tv){list.append(issue);(list.querySelector('button')||el('#settings')).focus()}
+ el('#about').textContent='CrabTV '+msg.version+' · MHAlberto · github.com/MHAlberto/CrabTV'
+ render(msg.apps)
  send('ping')
  }
  if(typeof msg.auto==='boolean'){
@@ -183,7 +251,7 @@ document.addEventListener('keydown',e=>{
  const horizontal=['ArrowLeft','ArrowRight'].includes(e.key)
  const sign=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1
  let score=Infinity,best:HTMLElement|undefined
- for(const b of (dialog.open?dialog:el('#tv')).querySelectorAll('button')){
+ for(const b of (library.open?library:dialog.open?dialog:el('#tv')).querySelectorAll<HTMLElement>('button,input')){
  if(!b.offsetWidth||b===current)continue
  const [a,h]=center(b)
  const forward=(horizontal?a-cx:h-cy)*sign,lateral=Math.abs(horizontal?h-cy:a-cx)
