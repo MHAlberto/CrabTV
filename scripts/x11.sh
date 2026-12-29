@@ -11,11 +11,15 @@ wm=$!
 crabtv start &
 server=$!
 trap 'kill -INT "$server" 2>/dev/null || true; kill "$wm" 2>/dev/null || true' EXIT
-timeout 25 xdotool search --sync --onlyvisible --name CrabTV windowactivate
+for attempt in {1..60}; do
+  if xdotool search --onlyvisible --name CrabTV windowactivate; then break; fi
+  sleep 0.5
+done
+sleep 1
+xdotool getactivewindow getwindowname | grep CrabTV
 timeout 35 node scripts/x11.mjs
 curl -fsS http://127.0.0.1:8080/health
 kill -INT "$server"
 wait "$server"
 trap - EXIT
 kill "$wm"
-

@@ -1,7 +1,56 @@
-export {}
+import qrcode from './qr.js'
 const el=(s:string)=>document.querySelector<HTMLElement>(s)!
 const tv=location.pathname==='/tv'
-const dialog=document.querySelector('dialog')!
+const dialog=document.querySelector<HTMLDialogElement>('#config')!
+const link=document.querySelector<HTMLDialogElement>('#link')!
+const issue=el('#issue')
+const boot=el('#boot')
+const clickSound=new Audio('/assets/tick.wav')
+let sound=false
+function setSound(on:boolean){
+ sound=on
+ el('#sound').textContent='Sonidos · '+(on?'Sí':'No')
+}
+function chime(){
+ if(!sound||!tv||!boot.hidden)return
+ clickSound.volume=.35
+ clickSound.currentTime=0
+ void clickSound.play().catch(()=>{})
+}
+document.addEventListener('click',e=>{if((e.target as HTMLElement).closest('button'))chime()})
+el('#sound').onclick=()=>{setSound(!sound);send({op:'sound',on:sound})}
+el('#done').onclick=()=>link.close()
+link.onclose=()=>{if(expires>0)send('cancel');expires=0}
+function drawQR(address:string){
+ const qr=qrcode(0,'M')
+ qr.addData(address);qr.make()
+ const n=qr.getModuleCount()
+ for(const id of ['#qr','#large']){
+ const canvas=el(id) as HTMLCanvasElement
+ const ctx=canvas.getContext('2d')!
+ canvas.width=canvas.height=(n+8)*12
+ ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height)
+ ctx.fillStyle='black'
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(qr.isDark(i,j))ctx.fillRect((j+4)*12,(i+4)*12,12,12)
+ }
+}
+function mode(name:string){
+ if(drag){send({op:'click',button:'Up'});setDrag(false)}
+ el('#wheel').hidden=name!=='keys'
+ el('#pointer').hidden=name!=='touch'
+ el('#entry').hidden=name!=='keyboard'
+ for(const id of ['keys','touch','keyboard'])el('#'+id).setAttribute('aria-pressed',String(name===id))
+ if(name==='keyboard')el('#write input').focus()
+}
+el('#gestures').replaceWith(el('#pointer'),el('#entry'))
+for(const id of ['keys','touch','keyboard'])el('#'+id).onclick=()=>mode(id)
+el('#hide').onclick=()=>mode('keys')
+if(tv){
+ boot.hidden=false
+ setTimeout(()=>{if(ready)boot.hidden=true},1600)
+ setTimeout(()=>boot.hidden=true,5500)
+}
+
 const pair=el('#pair'),controls=el('#controls'),pad=el('#pad')
 const state=el('#state'),status=el('output')
 let socket:WebSocket|undefined,ready=false,auto=false,drag=false,expires=0,mock=false
@@ -45,27 +94,38 @@ function connect(code?:string){
  delay=500;ready=true;mock=msg.mock
  if(!tv){sessionStorage.setItem('remote',msg.token);pair.hidden=true;controls.hidden=false}
  state.textContent=mock?'Simulación':tv?'Servidor activo':'Conectado'
- el('#address').textContent=msg.address||'Sin red privada'
+ setSound(msg.sound)
+ if(tv&&performance.now()>1600)boot.hidden=true
+ if(tv&&msg.address)drawQR(msg.address)
+ if(tv&&!msg.address)el('#hint').textContent='Sin red privada'
  el('#issue').hidden=!msg.address
  const list=el((tv?'#tv':'#phone')+' .apps')
  list.replaceChildren()
  for(const app of msg.apps){
  const b=document.createElement('button')
  b.textContent=app.name;b.dataset.id=app.id
+ if(['netflix','max','prime','disney','stremio','youtube','vix'].includes(app.id)){
+ const img=new Image()
+ img.alt=app.name
+ img.src='/assets/'+app.id+(app.id==='stremio'?'.png':'.jpg')
+ img.onerror=()=>{b.textContent=app.name}
+ b.replaceChildren(img)
+ }
+ b.onfocus=()=>{el('#hint').textContent=app.name}
  b.onclick=()=>send({op:'open',id:app.id})
  list.append(b)
  }
- if(tv)(list.querySelector('button')||el('#settings')).focus()
+ if(tv){list.append(issue);(list.querySelector('button')||el('#settings')).focus()}
  send('ping')
  }
  if(typeof msg.auto==='boolean'){
  auto=msg.auto
  el('#auto').textContent='Modo TV · '+(auto?'Activado':'Desactivado')
  }
- if(msg.pin){expires=Date.now()+120000;el('#pin').textContent=msg.pin+' · 2 min · HTTP sin cifrar'}
+ if(msg.pin){expires=Date.now()+120000;el('#code').textContent=msg.pin;tick();link.showModal()}
  if(tv&&typeof msg.paired==='boolean'){
  state.textContent=(mock?'Simulación · ':'')+(msg.paired?'Mando vinculado':'Sin mando vinculado')
- if(!msg.pending)expires=0
+ if(!msg.pending){expires=0;link.close()}
  }
  }
 }
@@ -73,7 +133,8 @@ pair.onsubmit=e=>{e.preventDefault();const field=document.querySelector<HTMLInpu
 el('#write').onsubmit=e=>{e.preventDefault();const field=document.querySelector<HTMLInputElement>('#write input')!;send({op:'text',text:field.value});field.value=''}
 el('#settings').onclick=()=>dialog.showModal()
 el('#close').onclick=()=>dialog.close()
-el('#issue').onclick=()=>{send('issue')}
+issue.onfocus=()=>{el('#hint').textContent='Vincular teléfono'}
+issue.onclick=()=>{send('issue')}
 el('#revoke').onclick=()=>{send('revoke');expires=0;notice('Vinculación eliminada')}
 el('#auto').onclick=()=>send({op:'autostart',on:!auto})
 el('#quit').onclick=()=>send({op:'quit'})
@@ -107,7 +168,7 @@ pad.onpointermove=e=>{
 }
 pad.onpointerup=()=>{if(distance<4&&!drag)send({op:'click',button:'Left'})}
 document.addEventListener('keydown',e=>{
- if(!tv||!e.key.startsWith('Arrow'))return
+ if(!tv||link.open||!e.key.startsWith('Arrow'))return
  e.preventDefault()
  const current=document.activeElement as HTMLElement
  const center=(n:HTMLElement)=>{const r=n.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}
@@ -121,14 +182,14 @@ document.addEventListener('keydown',e=>{
  const forward=(horizontal?a-cx:h-cy)*sign,lateral=Math.abs(horizontal?h-cy:a-cx)
  if(forward>2&&forward+2*lateral<score){score=forward+2*lateral;best=b}
  }
- best?.focus()
+ if(best){best.focus();chime()}
 })
 function tick(){
  el('time').textContent=tv?new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}):''
- if(Date.now()>=expires){el('#pin').textContent=''}
+ if(expires&&Date.now()>=expires){expires=0;link.close()}
+ if(expires)el('#count').textContent='Caduca en '+Math.ceil((expires-Date.now())/1000)+' s · HTTP sin cifrar'
 }
 tick();setInterval(tick,1000)
 setInterval(()=>{if(ready)send('ping')},5000)
 window.addEventListener('pageshow',e=>{if(e.persisted)connect()})
 connect()
-

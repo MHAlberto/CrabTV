@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.1.0-alpha.2 · En pruebas
+
+- ViX e iconos oficiales locales en el lanzador y el mando.
+- Logo, animación de entrada y efectos de sonido configurables.
+- QR generado en el equipo, PIN independiente y cancelación al cerrar el diálogo.
+- Mando circular, panel táctil y teclado intercambiables.
+
 ## 0.1.0-alpha.1 · En pruebas
 
 - Lanzador Xorg con seis accesos HTTPS, perfiles dedicados y catálogo JSON.

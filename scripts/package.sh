@@ -8,6 +8,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 root=$tmp/package
 install -Dm755 "$bin" "$root/usr/bin/crabtv"
+install -Dm644 web/assets/crabtv.png "$root/usr/share/pixmaps/crabtv.png"
+install -Dm644 web/assets/boot.wav "$root/usr/share/crabtv/boot.wav"
 install -Dm644 apps.json "$root/usr/share/crabtv/apps.json"
 install -Dm644 scripts/crabtv.desktop "$root/usr/share/applications/crabtv.desktop"
 mkdir "$root/DEBIAN"
@@ -16,7 +18,7 @@ Package: crabtv
 Version: ${version/-/\~}
 Architecture: amd64
 Maintainer: CrabTV <MHAlberto@users.noreply.github.com>
-Depends: xdotool, wireplumber, procps, coreutils
+Depends: xdotool, wireplumber, procps, coreutils, pipewire-bin
 Recommends: gnome-control-center
 Description: Lanzador multimedia con mando web para sesiones Xorg
  Requiere Google Chrome para Linux instalado por separado.

@@ -37,10 +37,10 @@ try {
  for(let i=0;i<50 && (!active()||active()===launcher);i++)await sleep(100)
  assert.ok(active())
  assert.notEqual(active(),launcher)
+ await sleep(500)
  await command({op:'key',key:'Escape'})
  await command({op:'home'})
  await sleep(500)
  assert.equal(active(),launcher)
  console.log('X11: teclado, ratón, ventana de prueba y retorno al lanzador')
 }finally{await browser.close()}
-

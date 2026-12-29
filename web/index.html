@@ -8,23 +8,23 @@
 <script type="module" src="/main.js"></script>
 </head>
 <body>
+<div id="boot" hidden><img src="/assets/crabtv.png" alt=""><strong>CrabTV</strong><div class="loading" aria-label="Cargando"></div></div>
 <header class="flex items-center gap-3">
-<svg width="52" height="43" viewBox="0 0 64 52" fill="#ff826f" aria-hidden="true">
-<path d="M8 18C1 14 0 5 5 1l4 8 8-6q5 11-5 16l5 6h30l5-6Q42 14 47 3l8 6 4-8q8 11-3 17l-5 9 11 5-1 5-11-4-1 4 10 8-4 4-10-8H19L9 49l-4-4 10-8-1-4-11 4-1-5 11-5Z"/>
-<rect x="13" y="15" width="38" height="30" rx="10"/><path d="M28 22v16l12-8Z" fill="#111828"/>
-</svg>
+<img class="brand" src="/assets/crabtv.png" alt="">
 <b class="text-2xl">CrabTV</b><span id="state" class="ml-auto">Conectando…</span><time></time>
 </header>
 <main hidden id="tv">
 <section class="flex justify-between items-center"><h1>Aplicaciones</h1><button id="settings">Ajustes</button></section>
-<div class="apps grid grid-cols-3"></div>
-<footer class="flex justify-between items-center flex-wrap gap-4"><div><span id="address"></span><div id="pin"></div></div>
-<button id="issue">Vincular teléfono</button></footer>
-<dialog><h2>Ajustes</h2><section class="grid grid-cols-2 gap-3">
+<div class="apps grid grid-cols-4"></div>
+<button id="issue"><canvas id="qr" aria-label="QR del mando"></canvas><span>Vincular teléfono</span></button>
+<footer><span id="hint">Elige una aplicación</span><div id="pin"></div></footer>
+<dialog id="link"><h2>Vincular teléfono</h2><canvas id="large" aria-label="QR del mando"></canvas>
+<p>Escanea el QR e introduce este código</p><strong id="code"></strong><p id="count"></p><button id="done">Cerrar</button></dialog>
+<dialog id="config"><h2>Ajustes</h2><section class="grid grid-cols-2 gap-3">
 <button id="close">Volver</button><button id="auto">Inicio automático</button>
 <button data-page="Sound">Sonido</button><button data-page="Display">Pantalla</button>
 <button data-page="Bluetooth">Bluetooth</button><button data-page="Network">Red</button>
-<button id="revoke">Desvincular</button><button id="quit">Salir a Ubuntu</button>
+<button id="sound">Sonidos</button><button id="revoke">Desvincular</button><button id="quit">Salir a Ubuntu</button>
 <button data-power="Suspend">Suspender</button><button data-power="Restart">Reiniciar</button><button data-power="Off">Apagar</button>
 </section></dialog>
 </main>
@@ -32,21 +32,28 @@
 <form id="pair"><h1>Vincular teléfono</h1><p>En la TV, selecciona Vincular teléfono. Usa solo una red privada de confianza. HTTP sin cifrar.</p>
 <input required inputmode="numeric" pattern="[0-9]{8}" maxlength="8" placeholder="Código de ocho cifras" aria-label="Código"><button>Vincular</button></form>
 <section hidden id="controls">
-<div class="grid grid-cols-3 gap-2">
-<button id="home">Inicio</button><button data-key="Up">↑</button><button data-key="Escape">Atrás</button>
+<nav><button id="home">Inicio</button><button data-key="Escape">Atrás</button><button id="keyboard">Teclado</button></nav>
+<div class="apps grid grid-cols-4"></div>
+<div id="modes"><button id="keys" aria-pressed="true">Mando</button><button id="touch">Panel táctil</button></div>
+<div id="wheel">
+<button data-key="Up">↑</button>
 <button data-key="Left">←</button><button data-key="Return" class="accent">OK</button><button data-key="Right">→</button>
-<button data-key="Play">▶</button><button data-key="Down">↓</button><button data-key="Pause">Ⅱ</button>
+<button data-key="Down">↓</button></div>
+<div id="gestures" hidden></div>
+<div class="grid grid-cols-3 gap-2">
+<button data-key="Play" aria-label="Reproducir">▶</button><button data-key="Pause" aria-label="Pausa">Ⅱ</button><button data-key="F11">Pantalla</button>
 <button data-volume="Down">Vol −</button><button data-volume="Mute">Silencio</button><button data-volume="Up">Vol +</button>
 </div>
-<div id="pad" class="grid place-items-center touch-none select-none">Panel táctil</div>
+<section hidden id="pointer"><div id="pad" class="grid place-items-center touch-none select-none">Panel táctil</div>
 <div class="grid grid-cols-3 gap-2">
 <button data-button="Left">Clic</button><button id="drag">Arrastrar</button><button data-button="Right">Derecho</button>
 <button data-button="ScrollUp">Subir</button><button data-button="Double">Doble clic</button><button data-button="ScrollDown">Bajar</button>
-<button data-key="F11">Pantalla</button><button data-key="Space">Espacio</button><button data-key="BackSpace">Borrar</button>
+
 </div>
-<form id="write" class="flex gap-2"><input required autocomplete="off" maxlength="128" placeholder="Texto sin cifrar" aria-label="Escribir"><button>Enviar</button></form>
 <label class="flex justify-between">Sensibilidad <input type="range" min="1" max="6" value="2"></label>
-<div class="apps grid grid-cols-2 gap-2 mt-4"></div>
+</section>
+<section hidden id="entry"><form id="write" class="flex gap-2"><input required autocomplete="off" maxlength="128" placeholder="Texto sin cifrar" aria-label="Escribir"><button>Enviar</button></form>
+<div class="grid grid-cols-3 gap-2"><button data-key="Space">Espacio</button><button data-key="BackSpace">Borrar</button><button id="hide">Cerrar</button></div></section>
 </section>
 </main>
 <output role="status"></output>

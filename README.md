@@ -2,7 +2,7 @@
 
 Centro multimedia experimental para **Ubuntu 24.04 AMD64 con GNOME en Xorg**. El PC ejecuta las plataformas. El teléfono envía órdenes a través de la red local. No se transmite la pantalla.
 
-**0.1.0-alpha.1** para pruebas en una cuenta de Ubuntu dedicada. Hace falta Google Chrome de escritorio instalado por separado. El mando usa HTTP sin cifrar. Úsalo solo en una red privada de confianza y escribe las contraseñas directamente en el PC. Aún falta validar el uso diario con televisor y teléfono físicos.
+**0.1.0-alpha.2** para pruebas en una cuenta de Ubuntu dedicada. Hace falta Google Chrome de escritorio instalado por separado. El mando usa HTTP sin cifrar. Úsalo solo en una red privada de confianza y escribe las contraseñas directamente en el PC. Aún falta validar el uso diario con televisor y teléfono físicos.
 
 ## Instalación y primer uso
 
@@ -10,12 +10,12 @@ Centro multimedia experimental para **Ubuntu 24.04 AMD64 con GNOME en Xorg**. El
 
    ```bash
    sha256sum -c SHA256SUMS
-   sudo apt install ./crabtv_0.1.0~alpha.1_amd64.deb
+   sudo apt install ./crabtv_0.1.0~alpha.2_amd64.deb
    ```
 
 2. En la pantalla de acceso de Ubuntu selecciona tu cuenta y **Ubuntu en Xorg** desde el engranaje. Inicia sesión y abre CrabTV desde Aplicaciones. Si falla, ejecuta `crabtv doctor` y luego `crabtv start` en una terminal sin sudo.
-3. En la TV elige **Vincular teléfono**. Abre la dirección indicada en el navegador del móvil conectado a la misma red. Introduce las ocho cifras antes de dos minutos. Cada código permite cinco intentos. Solo hay un mando vinculado a la vez.
-4. Usa las flechas y OK. **Inicio** cierra la plataforma y devuelve el foco al menú. **Arrastrar** mantiene pulsado el botón izquierdo hasta volver a tocarlo. En **Ajustes** puedes desvincular el mando, abrir paneles de GNOME, controlar la energía o salir al escritorio.
+3. En la TV elige **Vincular teléfono**. Escanea el QR con el móvil en la misma red y abre el enlace. El QR contiene solo la dirección del mando. Introduce las ocho cifras antes de dos minutos. Cada código permite cinco intentos. Solo hay un mando vinculado a la vez.
+4. Usa las flechas y OK. **Inicio** cierra la plataforma y devuelve el foco al menú. **Arrastrar** mantiene pulsado el botón izquierdo hasta volver a tocarlo. En **Ajustes → Sonidos** puedes silenciar el inicio y la navegación. El logo animado aparece al abrir el lanzador, después del inicio de sesión. En **Ajustes** puedes desvincular el mando, abrir paneles de GNOME, controlar la energía o salir al escritorio.
 5. Activa **Ajustes → Modo TV** o ejecuta `crabtv enable`. En la siguiente sesión gráfica se abrirá el lanzador. Puede verse el escritorio durante el arranque. Para evitar introducir la clave al encender, el propietario puede habilitar explícitamente el inicio automático en Usuarios de Ubuntu. Cualquier persona con acceso físico tendría acceso a esa cuenta. CrabTV deja intactos GDM y el cifrado del disco.
 
 ## Actualizar, recuperar y desinstalar

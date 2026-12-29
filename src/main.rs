@@ -115,7 +115,7 @@ fn login(site: &Site, login: Login) -> Option<(String, Value)> {
     };
     Some((
         token.clone(),
-        json!({"token":token,"apps":c.apps.iter().filter(|a|!a.hidden).collect::<Vec<_>>(),"address":c.remote,"auto":desktop::autostart().is_ok_and(|p|p.exists()),"mock":c.desktop.is_none()}),
+        json!({"token":token,"apps":c.apps.iter().filter(|a|!a.hidden).collect::<Vec<_>>(),"address":c.remote,"auto":desktop::autostart().is_ok_and(|p|p.exists()),"sound":desktop::config().is_ok_and(|p|!p.join("muted").exists()),"mock":c.desktop.is_none()}),
     ))
 }
 fn dispatch(site: &Site, token: &str, raw: &str) -> Result<Value> {
@@ -129,6 +129,10 @@ fn dispatch(site: &Site, token: &str, raw: &str) -> Result<Value> {
             return Ok(
                 json!({"pending":c.auth.pin.as_ref().is_some_and(|(_,end,n)| *end>Instant::now() && *n>0),"paired":c.auth.token.as_ref().is_some_and(|(t,_)|c.auth.valid(t))}),
             );
+        }
+        "cancel" if site.local => {
+            c.auth.pin = None;
+            return Ok(json!({"ok":true}));
         }
         "issue" if site.local => return Ok(json!({"pin":c.auth.issue()})),
         "revoke" if site.local => {
@@ -145,6 +149,7 @@ fn dispatch(site: &Site, token: &str, raw: &str) -> Result<Value> {
         && matches!(
             a,
             Action::Power { .. }
+                | Action::Sound { .. }
                 | Action::Autostart { .. }
                 | Action::Quit
                 | Action::Settings { .. }
@@ -207,9 +212,30 @@ async fn session(site: Site, mut s: WebSocket) -> Result<()> {
 async fn page() -> Html<&'static str> {
     Html(include_str!("../web/index.html"))
 }
+async fn asset(axum::extract::Path(name): axum::extract::Path<String>) -> Response {
+    macro_rules! serve {
+ ($($file:literal => $mime:literal),*) => {
+ match name.as_str(){
+ $($file => ([("content-type",$mime)],include_bytes!(concat!("../web/assets/",$file)).as_slice()).into_response(),)*
+ _=>StatusCode::NOT_FOUND.into_response()
+ }
+ };
+ }
+    serve!("crabtv.png"=>"image/png","stremio.png"=>"image/png","netflix.jpg"=>"image/jpeg","max.jpg"=>"image/jpeg","prime.jpg"=>"image/jpeg","disney.jpg"=>"image/jpeg","youtube.jpg"=>"image/jpeg","vix.jpg"=>"image/jpeg","tick.wav"=>"audio/wav")
+}
 fn routes(site: Site) -> Router {
     let router = Router::new()
         .route("/", get(page))
+        .route("/assets/{name}", get(asset))
+        .route(
+            "/qr.js",
+            get(|| async {
+                (
+                    [("content-type", "text/javascript")],
+                    include_str!("../node_modules/qrcode-generator/dist/qrcode.mjs"),
+                )
+            }),
+        )
         .route("/health", get(|| async { "ok" }))
         .route("/api/v1/ws", get(upgrade))
         .route(

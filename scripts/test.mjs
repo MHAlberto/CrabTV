@@ -1,3 +1,5 @@
+import jsQR from 'jsqr'
+import {PNG} from 'pngjs'
 import { chromium } from 'playwright'
 import { spawn } from 'node:child_process'
 import assert from 'node:assert/strict'
@@ -21,14 +23,23 @@ try {
  ws.onmessage=e=>resolve(JSON.parse(e.data).denied)
  })),true)
  await tv.waitForSelector('[data-id=netflix]')
+ await tv.waitForSelector('#boot',{state:'hidden'})
+ assert.equal(await tv.locator('[data-id] img').count(),7)
  await tv.keyboard.press('ArrowRight')
  assert.equal(await tv.evaluate(()=>document.activeElement.dataset.id),'max')
  await tv.keyboard.press('ArrowDown')
- assert.equal(await tv.evaluate(()=>document.activeElement.dataset.id),'stremio')
+ assert.equal(await tv.evaluate(()=>document.activeElement.dataset.id),'youtube')
+ for(const [width,height] of [[3840,2160],[1920,1080],[1280,720]]){
+   await tv.setViewportSize({width,height})
+   assert.ok(await tv.evaluate(()=>document.documentElement.scrollHeight<=innerHeight))
+ }
  await tv.screenshot({path:'target/tv.png'})
  await tv.click('#issue')
- await tv.waitForSelector('#pin:not(:empty)')
- const pin=(await tv.textContent('#pin')).slice(0,8)
+ await tv.waitForSelector('#code:not(:empty)')
+ const png=PNG.sync.read(await tv.locator('#large').screenshot())
+ assert.equal(jsQR(new Uint8ClampedArray(png.data),png.width,png.height)?.data,'http://127.0.0.1:8081')
+ await tv.screenshot({path:'target/qr.png'})
+ const pin=(await tv.textContent('#code')).slice(0,8)
  await mobile.fill('#pair input',pin)
  await mobile.click('#pair button')
  await mobile.waitForSelector('#controls')
@@ -36,6 +47,12 @@ try {
  await mobile.reload()
  await mobile.waitForSelector('#controls')
  await mobile.click('[data-key=Up]')
+ await mobile.click('#touch')
+ await mobile.click('#pad')
+ await mobile.click('#keyboard')
+ await mobile.fill('#entry input','¡Hola!')
+ await mobile.click('#write button')
+ await tv.waitForSelector('#link',{state:'hidden',timeout:8000})
  await tv.click('#settings')
  await tv.click('#revoke')
  await mobile.click('#home')

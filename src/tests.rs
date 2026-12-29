@@ -38,7 +38,7 @@ fn validation() {
         desktop::registry(include_str!("../apps.json"))
             .unwrap()
             .len(),
-        6
+        7
     );
 }
 #[test]

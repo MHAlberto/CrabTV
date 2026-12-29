@@ -4,5 +4,6 @@
  {"id":"prime","name":"Prime Video","url":"https://www.primevideo.com/"},
  {"id":"disney","name":"Disney+","url":"https://www.disneyplus.com/"},
  {"id":"stremio","name":"Stremio","url":"https://web.stremio.com/"},
- {"id":"youtube","name":"YouTube","url":"https://www.youtube.com/"}
+ {"id":"youtube","name":"YouTube","url":"https://www.youtube.com/"},
+ {"id":"vix","name":"ViX","url":"https://vix.com/"}
 ]

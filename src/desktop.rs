@@ -156,6 +156,7 @@ pub enum Action {
     Power { mode: Power },
     Settings { page: Page },
     Autostart { on: bool },
+    Sound { on: bool },
     Quit,
 }
 #[derive(Deserialize)]
@@ -211,6 +212,11 @@ impl Desktop {
             run("id", &["-u"])? != "0",
             "Ejecuta CrabTV como usuario normal"
         );
+        if !config()?.join("muted").exists() {
+            std::thread::spawn(|| {
+                let _ = run("pw-play", &["--volume=0.4", "/usr/share/crabtv/boot.wav"]);
+            });
+        }
         Ok(Self {
             tv: launch(&format!("http://{addr}/tv"), "launcher")?,
             media: None,
@@ -293,6 +299,16 @@ impl Desktop {
                 });
             }
             Action::Autostart { on } => enable(on)?,
+            Action::Sound { on } => {
+                let dir = config()?;
+                let path = dir.join("muted");
+                if !on {
+                    fs::create_dir_all(dir)?;
+                    fs::write(path, [])?;
+                } else if path.try_exists()? {
+                    fs::remove_file(path)?;
+                }
+            }
             Action::Quit => close(&mut self.tv)?,
             Action::Key { key } => {
                 self.focus()?;

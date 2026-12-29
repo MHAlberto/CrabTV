@@ -2,6 +2,6 @@
 Type=Application
 Name=CrabTV
 Exec=/usr/bin/crabtv start
-Icon=video-display
+Icon=crabtv
 Terminal=false
 Categories=AudioVideo;Video;
