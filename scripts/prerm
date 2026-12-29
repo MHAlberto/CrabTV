@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+if [ "$1" = remove ] && [ -f /var/lib/crabtv/boot.json ]; then
+    /usr/bin/crabtv admin-off
+fi

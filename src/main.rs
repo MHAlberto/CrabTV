@@ -1,3 +1,4 @@
+mod boot;
 mod desktop;
 use anyhow::{Result, bail};
 use axum::{
@@ -115,7 +116,7 @@ fn login(site: &Site, login: Login) -> Option<(String, Value)> {
     };
     Some((
         token.clone(),
-        json!({"token":token,"apps":c.apps.iter().filter(|a|!a.hidden).collect::<Vec<_>>(),"address":c.remote,"auto":desktop::autostart().is_ok_and(|p|p.exists()),"sound":desktop::config().is_ok_and(|p|!p.join("muted").exists()),"mock":c.desktop.is_none()}),
+        json!({"token":token,"apps":c.apps.iter().filter(|a|!a.hidden).collect::<Vec<_>>(),"address":c.remote,"auto":boot::active(),"dedicated":std::env::var_os("CRABTV_SESSION").is_some(),"sound":desktop::config().is_ok_and(|p|!p.join("muted").exists()),"mock":c.desktop.is_none()}),
     ))
 }
 fn dispatch(site: &Site, token: &str, raw: &str) -> Result<Value> {
@@ -162,15 +163,18 @@ fn dispatch(site: &Site, token: &str, raw: &str) -> Result<Value> {
     {
         bail!("ID")
     }
-    let auto = if let Action::Autostart { on } = &a {
-        Some(*on)
-    } else {
-        None
-    };
+    if let Action::Autostart { on } = a {
+        let real = c.desktop.is_some();
+        drop(guard);
+        if real && boot::request(on).is_err() {
+            return Ok(json!({"bootError":true}));
+        }
+        return Ok(json!({"ok":true,"auto":on,"changed":true}));
+    }
     if let Some(d) = &mut c.desktop {
         d.execute(a, &c.apps)?;
     }
-    Ok(json!({"ok":true,"auto":auto}))
+    Ok(json!({"ok":true}))
 }
 async fn session(site: Site, mut s: WebSocket) -> Result<()> {
     let first = read(&mut s, 8).await?;
@@ -180,6 +184,10 @@ async fn session(site: Site, mut s: WebSocket) -> Result<()> {
     else {
         return send(&mut s, json!({"denied":true})).await;
     };
+    if site.local && hello["mock"] == false {
+        static SOUND: std::sync::Once = std::sync::Once::new();
+        SOUND.call_once(desktop::startup_sound);
+    }
     send(&mut s, hello).await?;
     let mut start = Instant::now();
     let mut count = 0;
@@ -286,9 +294,15 @@ async fn main() -> Result<()> {
             println!("{}", env!("CARGO_PKG_VERSION"));
             return Ok(());
         }
-        "enable" | "disable" => return desktop::enable(cmd == "enable"),
+        "admin-on" | "admin-off" => return boot::admin(cmd == "admin-on"),
+        "tv-on" | "tv-off" => return boot::cli(cmd == "tv-on"),
+        "disable" if boot::active() => return boot::cli(false),
+        "enable" => return boot::cli(true),
+        "disable" | "xdg-off" => return desktop::enable(false),
+        "xdg-on" => return desktop::enable(true),
         "doctor" => {
             desktop::doctor();
+            println!("Arranque directo: {}", boot::active());
             println!(
                 "Puerto local libre: {}",
                 TcpListener::bind("127.0.0.1:8080").await.is_ok()
@@ -296,7 +310,7 @@ async fn main() -> Result<()> {
             return Ok(());
         }
         "start" | "mock" => (),
-        _ => bail!("crabtv start|mock|enable|disable|doctor|version"),
+        _ => bail!("crabtv start|mock|tv-on|tv-off|enable|disable|doctor|version"),
     }
     let mock = cmd == "mock";
     let tv = TcpListener::bind("127.0.0.1:8080").await?;

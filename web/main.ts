@@ -89,12 +89,14 @@ function connect(code?:string){
  notice('Vinculación inválida o caducada. Solicita otro código.')
  ws.close();return
  }
+ if(msg.bootError){el('#auto').textContent='Reintentar cambio de modo TV';el('#modeInfo').textContent='No se aplicó el cambio. Comprueba la autorización y que Ubuntu no tenga otro acceso automático.'}
  if(msg.error)return notice('No se pudo completar la acción. Comprueba la ventana activa y la sesión Xorg.')
  if(msg.apps){
  delay=500;ready=true;mock=msg.mock
  if(!tv){sessionStorage.setItem('remote',msg.token);pair.hidden=true;controls.hidden=false}
  state.textContent=mock?'Simulación':tv?'Servidor activo':'Conectado'
  setSound(msg.sound)
+ if(msg.dedicated)el('#quit').textContent='Cerrar sesión'
  if(tv&&performance.now()>1600)boot.hidden=true
  if(tv&&msg.address)drawQR(msg.address)
  if(tv&&!msg.address)el('#hint').textContent='Sin red privada'
@@ -120,7 +122,8 @@ function connect(code?:string){
  }
  if(typeof msg.auto==='boolean'){
  auto=msg.auto
- el('#auto').textContent='Modo TV · '+(auto?'Activado':'Desactivado')
+ el('#auto').textContent=auto?'Desactivar modo TV':'Activar modo TV'
+ el('#modeInfo').textContent=msg.changed?(auto?'Reinicia para entrar directamente en CrabTV.':'Reinicia para volver al acceso habitual de Ubuntu.'):(auto?'El equipo inicia directamente en CrabTV.':'El equipo usa el inicio normal de Ubuntu.')
  }
  if(msg.pin){expires=Date.now()+120000;el('#code').textContent=msg.pin;tick();link.showModal()}
  if(tv&&typeof msg.paired==='boolean'){
@@ -136,7 +139,11 @@ el('#close').onclick=()=>dialog.close()
 issue.onfocus=()=>{el('#hint').textContent='Vincular teléfono'}
 issue.onclick=()=>{send('issue')}
 el('#revoke').onclick=()=>{send('revoke');expires=0;notice('Vinculación eliminada')}
-el('#auto').onclick=()=>send({op:'autostart',on:!auto})
+el('#auto').onclick=()=>{
+ if(!confirm(auto?'¿Restaurar la sesión anterior de Ubuntu al reiniciar?':'El PC entrará a tu cuenta sin pedir contraseña. Cualquier persona con acceso físico podrá usarla. ¿Activar el modo TV al reiniciar?'))return
+ el('#modeInfo').textContent='Autoriza el cambio en el equipo…'
+ send({op:'autostart',on:!auto})
+}
 el('#quit').onclick=()=>send({op:'quit'})
 el('#home').onclick=()=>{setDrag(false);send({op:'home'})}
 document.querySelectorAll('button').forEach(b=>{

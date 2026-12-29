@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.1.0-alpha.3 · En pruebas
+
+- Inicio automático reversible con GDM3 y sesión X11 propia sin escritorio GNOME.
+- Autorización administrativa desde Ajustes, recuperación por terminal y reversión al retirar el paquete.
+- Tono de arranque al conectar el lanzador con espera breve por PipeWire.
+
 ## 0.1.0-alpha.2 · En pruebas
 
 - ViX e iconos oficiales locales en el lanzador y el mando.

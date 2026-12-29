@@ -79,6 +79,22 @@ pub fn apps() -> Result<Vec<App>> {
         registry(include_str!("../apps.json"))
     }
 }
+pub fn check_browser() -> Result<()> {
+    chrome().map(|_| ())
+}
+pub fn startup_sound() {
+    if config().is_ok_and(|dir| !dir.join("muted").exists()) {
+        std::thread::spawn(|| {
+            for _ in 0..12 {
+                if run("wpctl", &["get-volume", "@DEFAULT_AUDIO_SINK@"]).is_ok() {
+                    let _ = run("pw-play", &["--volume=0.4", "/usr/share/crabtv/boot.wav"]);
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(150));
+            }
+        });
+    }
+}
 fn chrome() -> Result<&'static str> {
     [
         "/usr/bin/google-chrome-stable",
@@ -212,11 +228,6 @@ impl Desktop {
             run("id", &["-u"])? != "0",
             "Ejecuta CrabTV como usuario normal"
         );
-        if !config()?.join("muted").exists() {
-            std::thread::spawn(|| {
-                let _ = run("pw-play", &["--volume=0.4", "/usr/share/crabtv/boot.wav"]);
-            });
-        }
         Ok(Self {
             tv: launch(&format!("http://{addr}/tv"), "launcher")?,
             media: None,
@@ -298,7 +309,7 @@ impl Desktop {
                     );
                 });
             }
-            Action::Autostart { on } => enable(on)?,
+            Action::Autostart { .. } => bail!("Se requiere autorización independiente"),
             Action::Sound { on } => {
                 let dir = config()?;
                 let path = dir.join("muted");

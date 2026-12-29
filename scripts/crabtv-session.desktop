@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=CrabTV
+Comment=Sesión de televisión
+Type=Application
+Exec=/usr/lib/crabtv/session
+TryExec=/usr/lib/crabtv/session
+DesktopNames=CrabTV;

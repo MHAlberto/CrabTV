@@ -1,5 +1,11 @@
 # Guía técnica
 
+## Inicio directo y recuperación
+
+En Ubuntu Desktop 24.04 con GDM3, usa `crabtv tv-on` en la cuenta que deba iniciar. Autoriza el diálogo local. Activa **Sonidos** y comprueba la salida HDMI predeterminada. El modo se aplica en el próximo arranque. El comando `crabtv doctor` muestra si existe el registro de arranque directo. Para volver al inicio habitual, usa `crabtv tv-off` y reinicia. En una consola de recuperación usa `sudo crabtv tv-off`. Los alias enable y disable incluyen ahora el modo directo. xdg-on y xdg-off solo controlan el antiguo autoinicio tras acceder al escritorio.
+
+Si se editó manualmente la sección de CrabTV en /etc/gdm3/custom.conf, comprueba las líneas entre los marcadores CrabTV begin y CrabTV end. Restablece el bloque generado antes de repetir la desactivación. Conserva /var/lib/crabtv/boot.json mientras se recupera la sesión. En GDM puedes elegir Ubuntu en el engranaje de acceso. En la sesión ligera algunos paneles propios de GNOME pueden requerir entrar al escritorio habitual.
+
 ## Configuración
 
 Se respetan XDG_CONFIG_HOME y XDG_DATA_HOME. Por defecto, los perfiles del navegador están en `~/.local/share/crabtv/{launcher,media}`. Contienen información privada. No los compartas. Para modificar las plataformas, copia el catálogo solo si aún no lo tienes.
@@ -45,7 +51,7 @@ Para transferir el paquete con SSH previamente autorizado, usa `scp *.deb SHA256
 
 ## Verificación y rendimiento
 
-El script de empaquetado extrae en un directorio temporal y repite enable y disable. CI añade reinstalación de la misma versión, Xvfb y retirada en un ejecutor desechable. Una actualización entre versiones diferentes sigue pendiente.
+El script de empaquetado extrae en un directorio temporal y repite xdg-on y xdg-off. CI añade reinstalación de la misma versión, Xvfb y retirada en un ejecutor desechable. Una actualización entre versiones diferentes sigue pendiente.
 
 Antes de uso diario, en Ubuntu 24.04 físico comprueba por separado arranque en frío, inicio de sesión, navegación a 720p, 1080p y 4K, cambio entre las siete plataformas, retorno, audio HDMI, texto con acentos, gestos desde Safari y Chrome, suspensión, reanudación, revocación, apagado y recuperación tras desactivar. Verifica también que un segundo teléfono sin PIN no tiene control.
 

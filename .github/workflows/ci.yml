@@ -28,10 +28,13 @@ jobs:
           sudo apt-get install -y ./crabtv_*.deb xvfb openbox
           crabtv version
           export XDG_CONFIG_HOME="$RUNNER_TEMP/config"
-          crabtv enable
+          crabtv xdg-on
           sudo apt-get install -y --reinstall ./crabtv_*.deb
           test -f "$XDG_CONFIG_HOME/autostart/crabtv.desktop"
-          crabtv disable
+          crabtv xdg-off
+          test -x /usr/lib/crabtv/session
+          test -r /usr/share/xsessions/crabtv.desktop
+          sudo unshare --mount --propagation private bash scripts/check-boot.sh ci
           xvfb-run -a bash scripts/x11.sh
           sudo apt-get remove -y crabtv
           test ! -e /usr/bin/crabtv

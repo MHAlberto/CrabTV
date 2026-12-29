@@ -64,6 +64,7 @@ fn remote_permissions() {
         "issue",
         "revoke",
         r#"{"op":"quit"}"#,
+        r#"{"op":"autostart","on":true}"#,
         r#"{"op":"power","mode":"Off"}"#,
         r#"{"op":"open","id":"other"}"#,
     ] {

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_config xmlns="http://openbox.org/3.4/rc">
+  <applications>
+    <application class="Google-chrome*"><decor>no</decor><fullscreen>yes</fullscreen></application>
+    <application class="Chromium*"><decor>no</decor><fullscreen>yes</fullscreen></application>
+  </applications>
+  <keyboard>
+    <keybind key="A-F4"><action name="Close"/></keybind>
+  </keyboard>
+</openbox_config>

@@ -16,7 +16,13 @@ El DOM mantiene foco, diálogo, formularios y controles táctiles. TypeScript es
 
 En Wayland la ruta futura es [RemoteDesktop](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.RemoteDesktop.html) con autorización del usuario, ashpd o zbus y libei donde se admita. Hay que probar persistencia del consentimiento por compositor. No se promete control desatendido. Para audio se usa wpctl y para energía systemctl sujeto a las políticas de la sesión. GNOME conserva pantalla, red y Bluetooth.
 
-[dpkg-deb](https://manpages.debian.org/bookworm/dpkg/dpkg-deb.1.en.html) permite empaquetar el ejecutable, el catálogo y la entrada de escritorio sin scripts de instalación privilegiados. cargo-deb sería otra dependencia de desarrollo. APT gestiona las dependencias del sistema. La entrada XDG Autostart individual hereda la sesión GNOME y evita instalar un compositor, cambiar GDM o gestionar DISPLAY desde un servicio. Un servicio systemd de usuario podría supervisar reinicios tras validar la parada voluntaria. No hay actualizador remoto.
+[dpkg-deb](https://manpages.debian.org/bookworm/dpkg/dpkg-deb.1.en.html) permite empaquetar el ejecutable, el catálogo y la entrada de escritorio sin scripts de instalación privilegiados. cargo-deb sería otra dependencia de desarrollo. APT gestiona las dependencias del sistema. La sesión X11 instalada en /usr/share/xsessions usa Openbox sin panel ni escritorio GNOME. XDG Autostart queda como opción secundaria. No hay actualizador remoto.
+
+## ADR 4 · Modo TV desde el encendido
+
+La [sesión guardada](https://help.gnome.org/system-admin-guide/session-user.html) se lee y cambia mediante AccountsService (Session y SessionType). El programa instalado solicita autorización con pkexec. El servidor sigue sin privilegios. El auxiliar identifica la cuenta por el UID de quien solicita la acción. Guarda los valores previos antes de modificar la sesión y añade un bloque delimitado de [acceso automático](https://help.gnome.org/system-admin-guide/login-automatic.html) en /etc/gdm3/custom.conf. Usa un bloqueo exclusivo y reemplazo atómico. Al desactivarlo retira ese bloque, recupera las líneas anteriores, conserva cambios ajenos al bloque y restaura la sesión si sigue siendo la de CrabTV. Si falla la activación intenta revertirla. El script prerm solo revierte al retirar el paquete.
+
+No se cambia Plymouth ni se altera el cifrado del disco. PipeWire se consulta al conectar la primera interfaz de TV. El tono espera brevemente a que exista una salida. El arranque en frío, la autenticación gráfica y la selección de audio HDMI requieren prueba física.
 
 ## Protocolo v1
 
