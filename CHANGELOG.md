@@ -1,0 +1,15 @@
+# Cambios
+
+## 0.1.0-alpha.1 · En pruebas
+
+- Lanzador Xorg con seis accesos HTTPS, perfiles dedicados y catálogo JSON.
+- Mando táctil, PIN temporal, revocación y reconexión.
+- Autostart reversible, diagnóstico y paquete Debian AMD64.
+- Pruebas de Rust, Playwright y flujo de Ubuntu en GitHub Actions.
+
+## Próximos pasos
+
+1. Verificar reproducción, foco, recuperación, arranque y energía en hardware real. Medir la latencia y el consumo.
+2. Proteger el transporte con TLS y ofrecer gestión individual de varios mandos, descubrimiento local y cambios de red.
+3. Integrar el portal Wayland previa validación de permisos. Ampliar ajustes de idioma, tema, escalado y catálogo en la TV.
+4. Probar actualizaciones entre versiones, supervisión de sesión, Stremio nativo y distribución firmada. Evaluar MPV y HDMI-CEC después del núcleo.
