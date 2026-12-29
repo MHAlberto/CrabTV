@@ -1,0 +1,30 @@
+@import "tailwindcss" source(none);
+@source "./index.html";
+:root{background:#111828;color:#f6f8ff;font-family:system-ui,sans-serif}
+body{max-width:32rem;margin:auto;padding:1rem}
+body.big{max-width:90vw;padding:4vh 2vw;font-size:clamp(18px,1.5vw,54px)}
+header{margin-bottom:3vh}header b{letter-spacing:-.05em}.big header b{font-size:1.6em}
+time{font-variant-numeric:tabular-nums;margin-left:1em;font-weight:600}
+#state{font-size:.83em;color:#8ce7d5}
+h1,h2{font-size:1.75em;font-weight:600;letter-spacing:-.045em;margin:.4em 0}
+button,input:not([type=range]){background:#243149;border-radius:.75em;padding:.78em .4em;font-weight:550;min-width:0}
+button{cursor:pointer;transition:transform .13s}button:hover{background:#364763}
+.big button{padding:.65em 1.25em}
+button:focus-visible,.big button:focus{outline:.18em solid white;outline-offset:.21em;transform:scale(1.035)}
+button:active,.accent,#issue,#pair button,button[aria-pressed=true]{background:#ff947e;color:#151a29}
+.big .apps{gap:2.5vh 1.8vw;margin:2.6vh 0 5vh}
+.big .apps button{height:22vh;font-size:2em;font-weight:750;letter-spacing:-.055em;border-radius:.45em;overflow-wrap:anywhere;line-height:1.1;padding:.3em}
+[data-id=netflix]{background:#08090c;color:#ff3442;text-transform:uppercase}
+[data-id=max]{background:#273d96}
+[data-id=prime]{background:#0570ab}
+[data-id=disney]{background:#084248}
+[data-id=stremio]{background:#6748bd}
+[data-id=youtube]{background:#fafafa;color:#121212}
+[data-id=youtube]:before{content:"▶";background:#e1091c;color:white;font-size:.62em;padding:.14em .54em;border-radius:.36em;vertical-align:middle;margin-right:.32em}
+dialog{margin:auto;background:#161f31;color:white;padding:2em;border-radius:1.5em;width:min(90%,38em)}
+dialog::backdrop{background:#060b16dd}
+#pin{color:#8ce7d5;font-weight:700;font-size:1.25em}
+#pad{height:22vh;background:#1c273c;border:1px dashed #63809d;border-radius:1rem;margin:.8rem 0;color:#aec0dd}
+form{margin:1em 0}form input{flex:1}#pair>*{width:100%;margin:.6em 0}
+output:not(:empty){position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:#fff;color:#111828;padding:.75em;border-radius:.6em}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
