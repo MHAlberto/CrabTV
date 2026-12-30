@@ -28,9 +28,10 @@ jobs:
           bash -n scripts/update
           openssl pkey -pubin -in scripts/release.pem -noout
           sudo apt-get update
-          sudo apt-get install -y ./crabtv_*.deb xvfb openbox
-          crabtv version
+          sudo apt-get install -y xvfb openbox python3-xlib
           export XDG_CONFIG_HOME="$RUNNER_TEMP/config"
+          bash scripts/check-upgrade.sh
+          crabtv version
           crabtv xdg-on
           sudo apt-get install -y --reinstall ./crabtv_*.deb
           test -f "$XDG_CONFIG_HOME/autostart/crabtv.desktop"

@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+deb=$1
+openssl dgst -sha256 -verify "$3" -signature "$2" "$deb"
+[[ $(dpkg-deb -f "$deb" Package) == crabtv ]]
+[[ $(dpkg-deb -f "$deb" Architecture) == amd64 ]]
+[[ $(dpkg-deb -f "$deb" Version) == "$4" ]]

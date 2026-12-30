@@ -205,6 +205,15 @@ fn dispatch(site: &Site, token: &str, raw: &str) -> Result<Value> {
         };
         drop(guard);
         let Ok(mut desktop) = d.try_lock() else {
+            if matches!(
+                a,
+                Action::Click {
+                    button: desktop::Button::Up
+                }
+            ) {
+                release(Some(d.clone()));
+                return Ok(json!({"ok":true}));
+            }
             return Ok(json!({"busy":true}));
         };
         if *site.retired.borrow() {
@@ -251,11 +260,7 @@ async fn connected(site: Site, mut s: WebSocket) -> Result<()> {
         static SOUND: std::sync::Once = std::sync::Once::new();
         SOUND.call_once(desktop::startup_sound);
     }
-    let _drag = DragGuard(if site.local {
-        None
-    } else {
-        site.core.lock().ok().and_then(|c| c.desktop.clone())
-    });
+    let _drag = DragGuard(site.core.lock().ok().and_then(|c| c.desktop.clone()));
     send(&mut s, hello).await?;
     let mut start = Instant::now();
     let mut count = 0;
@@ -354,6 +359,19 @@ async fn main() -> Result<()> {
         "xdg-on" => return desktop::enable(true),
         "doctor" => {
             desktop::doctor();
+            let source = network::Source::configured(false, std::env::var("CRABTV_IP").ok());
+            println!("Red del mando: {source:?}");
+            if let Some(ip) = source.address() {
+                match TcpListener::bind((ip, 8081)).await {
+                    Ok(_) => println!("Mando {ip}:8081 disponible"),
+                    Err(e) => println!(
+                        "Mando {ip}:8081 no disponible ({e}). Comprueba la interfaz y si CrabTV ya está abierto."
+                    ),
+                }
+            } else if source != network::Source::Disabled {
+                println!("Sin IPv4 privada. Revisa el Wi-Fi, la ruta y CRABTV_IP.")
+            }
+
             println!("Arranque directo: {}", boot::active());
             println!(
                 "Puerto local libre: {}",
@@ -389,7 +407,7 @@ async fn main() -> Result<()> {
         tokio::select! {_=tokio::signal::ctrl_c()=>break,_=tokio::time::sleep(Duration::from_secs(2))=>{}}
         if let Some(d) = &desktop
             && let Ok(mut d) = d.try_lock()
-            && !d.running()
+            && !d.running()?
         {
             break;
         }

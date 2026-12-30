@@ -6,6 +6,7 @@ use std::{
     io::Write,
     path::PathBuf,
     process::{Child, Command, Stdio},
+    time::{Duration, Instant},
 };
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -138,7 +139,10 @@ fn launch(url: &str, profile: &str) -> Result<Child> {
         .spawn()?)
 }
 fn run(bin: &str, args: &[&str]) -> Result<String> {
-    let out = Command::new(bin).args(args).output()?;
+    let out = Command::new("timeout")
+        .args(["-k", "1s", "3s", bin])
+        .args(args)
+        .output()?;
     ensure!(out.status.success(), "Falló {bin}");
     Ok(String::from_utf8(out.stdout)?.trim().to_owned())
 }
@@ -158,10 +162,43 @@ fn close(child: &mut Child) -> Result<()> {
     }
     Ok(())
 }
+#[derive(Default)]
+struct Recovery {
+    restarts: std::collections::VecDeque<Instant>,
+    retry_at: Option<Instant>,
+}
+impl Recovery {
+    fn due(&mut self, now: Instant) -> Result<bool> {
+        while self
+            .restarts
+            .front()
+            .is_some_and(|t| now.duration_since(*t) >= Duration::from_secs(60))
+        {
+            self.restarts.pop_front();
+        }
+        ensure!(
+            self.restarts.len() < 3,
+            "Chrome falló repetidamente. Vuelve a Ubuntu con sudo crabtv tv-off"
+        );
+        let delay = 1 << self.restarts.len();
+        let when = *self
+            .retry_at
+            .get_or_insert(now + Duration::from_secs(delay));
+        if now < when {
+            return Ok(false);
+        }
+        self.retry_at = None;
+        self.restarts.push_back(now);
+        Ok(true)
+    }
+}
 pub struct Desktop {
     tv: Child,
     media: Option<Child>,
     drag: bool,
+    quitting: bool,
+    launcher: String,
+    recovery: Recovery,
 }
 impl Drop for Desktop {
     fn drop(&mut self) {
@@ -245,10 +282,32 @@ impl Desktop {
             tv: launch(&format!("http://{addr}/tv"), "launcher")?,
             media: None,
             drag: false,
+            quitting: false,
+            launcher: format!("http://{addr}/tv"),
+            recovery: Recovery::default(),
         })
     }
-    pub fn running(&mut self) -> bool {
-        matches!(self.tv.try_wait(), Ok(None))
+    pub fn running(&mut self) -> Result<bool> {
+        if let Some(c) = &mut self.media
+            && c.try_wait()?.is_some()
+        {
+            self.media = None;
+            self.release();
+        }
+        let Some(exit) = self.tv.try_wait()? else {
+            return Ok(true);
+        };
+        if self.quitting || exit.success() {
+            return Ok(false);
+        }
+        self.release();
+        if self.recovery.due(Instant::now())? {
+            eprintln!("Recuperando la ventana de CrabTV…");
+            if let Ok(child) = launch(&self.launcher, "launcher") {
+                self.tv = child;
+            }
+        }
+        Ok(true)
     }
     pub fn release(&mut self) {
         if self.drag {
@@ -311,15 +370,14 @@ impl Desktop {
             }
             Action::Settings { page } => {
                 std::thread::spawn(move || {
-                    let _ = run(
-                        "gnome-control-center",
-                        &[match page {
+                    let _ = Command::new("gnome-control-center")
+                        .args([match page {
                             Page::Sound => "sound",
                             Page::Display => "display",
                             Page::Bluetooth => "bluetooth",
                             Page::Network => "network",
-                        }],
-                    );
+                        }])
+                        .status();
                 });
             }
             Action::Autostart { .. } => bail!("Se requiere autorización independiente"),
@@ -333,7 +391,10 @@ impl Desktop {
                     fs::remove_file(path)?;
                 }
             }
-            Action::Quit => close(&mut self.tv)?,
+            Action::Quit => {
+                self.quitting = true;
+                close(&mut self.tv)?;
+            }
             Action::Key { key } => {
                 self.focus()?;
                 use Key::*;
@@ -387,7 +448,8 @@ impl Desktop {
                     "Texto inválido"
                 );
                 self.focus()?;
-                let mut c = Command::new("xdotool")
+                let mut c = Command::new("timeout")
+                    .args(["-k", "1s", "4s", "xdotool"])
                     .args(["type", "--delay", "2", "--file", "-"])
                     .stdin(Stdio::piped())
                     .stderr(Stdio::null())
@@ -403,10 +465,26 @@ impl Desktop {
     }
 }
 pub fn doctor() {
+    if let Ok(bin) = chrome() {
+        println!(
+            "Chrome: {}",
+            run(bin, &["--version"])
+                .unwrap_or_else(|_| "No responde. Comprueba la instalación".into())
+        );
+    }
+    if env::var("XDG_SESSION_TYPE").as_deref() != Ok("x11") {
+        println!("Elige Ubuntu en Xorg antes de abrir la TV.")
+    }
+
     for (cmd, args) in [
         ("uname", vec!["-m"]),
         ("lsb_release", vec!["-ds"]),
         ("wpctl", vec!["status"]),
+        ("wpctl", vec!["get-volume", "@DEFAULT_AUDIO_SINK@"]),
+        (
+            "systemctl",
+            vec!["--user", "is-active", "pipewire", "wireplumber"],
+        ),
         ("xrandr", vec!["--listmonitors"]),
         ("xdotool", vec!["getactivewindow"]),
         ("hostname", vec!["-I"]),
@@ -421,4 +499,27 @@ pub fn doctor() {
         apps().map(|a| a.len()),
         autostart().map(|p| p.exists())
     );
+}
+
+#[cfg(test)]
+mod recovery_tests {
+    use super::*;
+    #[test]
+    fn retry_budget() {
+        let mut r = Recovery::default();
+        let origin = Instant::now();
+        for (start, delay) in [(0, 1), (1, 2), (3, 4)] {
+            assert!(!r.due(origin + Duration::from_secs(start)).unwrap());
+            assert!(r.due(origin + Duration::from_secs(start + delay)).unwrap());
+        }
+        assert!(r.due(origin + Duration::from_secs(8)).is_err());
+        assert!(!r.due(origin + Duration::from_secs(68)).unwrap());
+    }
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn slow_process_expires() {
+        let start = Instant::now();
+        assert!(run("sleep", &["20"]).is_err());
+        assert!(start.elapsed() < Duration::from_secs(8));
+    }
 }

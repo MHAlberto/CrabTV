@@ -8,4 +8,7 @@ wm=$!
 lxpolkit &
 agent=$!
 trap 'kill "$agent" "$wm" 2>/dev/null || true' EXIT
-/usr/bin/crabtv start
+if ! /usr/bin/crabtv start; then
+  xmessage -center -timeout 45 -buttons 'Volver al acceso:0' 'CrabTV no pudo continuar. Selecciona Ubuntu en la pantalla de acceso. Para desactivar el modo TV usa Ctrl+Alt+F3 y sudo crabtv tv-off.' || true
+  exit 1
+fi
