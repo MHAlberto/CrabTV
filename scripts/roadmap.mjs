@@ -64,14 +64,15 @@ function list(raw){
 for(const [i,p] of plans.entries()){
  const prev=plans[i-1],following=plans[i+1]
  const published=p.status==='Publicada'
+ const validating=p.status==='En validación'
  page('ruta/'+p.v,'Versión '+p.v+' · '+p.title,`<a href="../">← Todas las versiones</a>
 <p class="tag">CrabTV ${p.v} · ${p.status}</p>
 <h1>${p.title}</h1>
 <p>${p.summary}</p>
 <div class="actions"><a class="button" href="../../instalar/">Instalar ${stable.v}</a><a href="${repo}/${published?'releases/tag/v'+p.v:'blob/main/planes/'+p.v+'.md'}">${published?'Notas de publicación':'Plan técnico'} ↗</a></div>
-<h2>${published?'Cambios incluidos':'Cambios previstos'}</h2>
+<h2>${published||validating?'Cambios incluidos':'Cambios previstos'}</h2>
 ${list(p.tasks)}
-<h2>${published?'Pruebas realizadas':'Cómo se comprobará'}</h2>
+<h2>${published?'Pruebas realizadas':validating?'Estado de las pruebas':'Cómo se comprobará'}</h2>
 ${list(p.tests)}
 <div class="turn">${prev?`<a href="../${prev.v}/">← ${prev.v} · ${prev.title}</a>`:'<a href="../">Hoja de ruta</a>'}
 ${following?`<a href="../${following.v}/">${following.v} · ${following.title} →</a>`:'<a href="../">Hoja de ruta</a>'}</div>`)

@@ -14,27 +14,28 @@
 <a class="repo" href="https://github.com/MHAlberto/CrabTV">GitHub ↗</a></header>
 <main>
 <a href="../">← Todas las versiones</a>
-<p class="tag">CrabTV 0.1.1 · Próxima</p>
+<p class="tag">CrabTV 0.1.1 · En validación</p>
 <h1>Estabilidad y recuperación</h1>
 <p>Que la TV arranque aunque el Wi-Fi tarde en conectarse y que el mando vuelva a funcionar sin reiniciar el PC.</p>
 <div class="actions"><a class="button" href="../../instalar/">Instalar 0.1.0</a><a href="https://github.com/MHAlberto/CrabTV/blob/main/planes/0.1.1.md">Plan técnico ↗</a></div>
-<h2>Cambios previstos</h2>
+<h2>Cambios incluidos</h2>
 <ul>
-<li>Iniciar la TV sin red y habilitar el mando al aparecer una dirección privada. Renovar el QR si cambia la IP y retirar la dirección anterior.</li>
-<li>Detectar puertos ocupados y explicar cómo recuperar el servicio. Mantener el menú operativo si falla el puerto del mando.</li>
-<li>Mantener la vinculación accesible en la primera pantalla con las 13 aplicaciones. Conservar el foco al volver de una plataforma.</li>
-<li>Distinguir un cierre voluntario de un fallo de Chrome. Limitar los reintentos y ofrecer recuperación segura sin bucles de inicio.</li>
-<li>Evitar que una orden lenta bloquee el mando. Liberar el arrastre al perder la conexión y notificar los errores al usuario.</li>
-<li>Ampliar el diagnóstico de red, navegador, sonido y sesión. Probar el salto desde la versión 0.1.0 sin perder preferencias.</li>
+<li class="done">Iniciar la TV sin red y habilitar el mando al aparecer una dirección privada. Renovar el QR si cambia la IP y retirar la dirección anterior.</li>
+<li class="done">Detectar puertos ocupados y explicar cómo recuperar el servicio. Mantener el menú operativo si falla el puerto del mando.</li>
+<li class="done">Mantener la vinculación accesible en la primera pantalla con las 13 aplicaciones. Conservar el foco al volver de una plataforma.</li>
+<li class="done">Distinguir un cierre voluntario de un fallo de Chrome. Limitar los reintentos y ofrecer recuperación segura sin bucles de inicio.</li>
+<li class="done">Evitar que una orden lenta bloquee el mando. Liberar el arrastre al perder la conexión y notificar los errores al usuario.</li>
+<li class="done">Ampliar el diagnóstico de red, navegador, sonido y sesión. Probar el salto desde la versión 0.1.0 sin perder preferencias.</li>
 </ul>
-<h2>Cómo se comprobará</h2>
+<h2>Estado de las pruebas</h2>
 <ul>
-<li>Simular arranque sin IP, conexión tardía, cambio de red y desconexión. Comprobar que el QR refleja la dirección activa y que se rechazan orígenes incorrectos.</li>
-<li>Ocupar el puerto del mando mientras arranca la aplicación. Comprobar que se puede navegar localmente y que el servicio se recupera al liberarlo.</li>
-<li>Activar 7 y 13 aplicaciones a 720p, 1080p y 4K. Decodificar el QR visible y recorrer todas las aplicaciones con flechas.</li>
-<li>Cerrar el navegador a propósito y simular un fallo en Xvfb. Verificar que el cierre voluntario se respeta y que los fallos repetidos activan la recuperación.</li>
-<li>Probar una orden bloqueada y una desconexión durante el arrastre. Confirmar que el menú sigue respondiendo y el botón del ratón queda libre.</li>
-<li>En Ubuntu desechable instalar 0.1.0, actualizar al paquete candidato, comprobar catálogo y preferencias, desactivar y desinstalar. Registrar por separado el ensayo físico de arranque.</li>
+<li class="done">Simular arranque sin IP, conexión tardía, cambio de red y desconexión. Comprobar que el QR refleja la dirección activa y que se rechazan orígenes incorrectos.</li>
+<li class="done">Ocupar el puerto del mando mientras arranca la aplicación. Comprobar que se puede navegar localmente y que el servicio se recupera al liberarlo.</li>
+<li class="done">Activar 7 y 13 aplicaciones a 720p, 1080p y 4K. Decodificar el QR visible y recorrer todas las aplicaciones con flechas.</li>
+<li class="done">Cerrar el navegador a propósito y simular un fallo en Xvfb. Verificar el cierre voluntario en Xvfb y el límite de reintentos en una prueba unitaria.</li>
+<li class="done">Probar una orden bloqueada y una desconexión durante el arrastre. Confirmar que el menú sigue respondiendo y el botón del ratón queda libre.</li>
+<li class="done">En Ubuntu desechable instalar 0.1.0, actualizar al paquete candidato, comprobar catálogo y preferencias, desactivar y desinstalar.</li>
+<li>Verificar en un PC real el arranque sin escritorio, el audio HDMI, el cambio de Wi-Fi con un móvil y la vuelta a Ubuntu.</li>
 </ul>
 <div class="turn"><a href="../0.1.0/">← 0.1.0 · La primera versión</a>
 <a href="../0.2.0/">0.2.0 · Mandos de confianza →</a></div>

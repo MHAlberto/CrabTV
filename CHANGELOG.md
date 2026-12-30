@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.1.1 · Candidata sin publicar
+
+- El menú funciona mientras llega la red o se libera el puerto del mando. El QR se renueva al cambiar de dirección.
+- La pantalla inicial conserva el QR con 13 aplicaciones y recuerda la selección al regresar.
+- El lanzador se recupera de fallos de Chrome con un límite de tres reintentos por minuto.
+- Las órdenes externas de control tienen un tiempo máximo. El mando avisa si otra acción sigue en curso y suelta el arrastre al desconectarse.
+- Se amplió el diagnóstico y se añadió un ensayo de actualización desde la 0.1.0 en Ubuntu desechable.
+
 ## 0.1.0
 
 - Catálogo editable desde la TV con 13 plataformas, accesos HTTPS e iconos locales.

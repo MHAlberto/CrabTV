@@ -21,10 +21,17 @@ Edita la matriz JSON y reinicia. El orden es el del menú. Cada objeto lleva id 
 ## Diagnóstico
 
 - Sin ventana, revisa `echo "$XDG_SESSION_TYPE"`, `crabtv doctor` y la presencia de /usr/bin/google-chrome-stable. El Chromium distribuido mediante Snap puede tener problemas de confinamiento y perfiles. La sesión Wayland se rechaza explícitamente.
-- Sin mando, comprueba el puerto TCP 8081, que la red permita comunicación entre clientes y que no haya VPN interfiriendo. Si cambia la IP, reinicia. Sin ruta predeterminada indica la IPv4 privada de la interfaz con `CRABTV_IP=192.168.1.20 crabtv start`. Usa tu propia IP. `CRABTV_IP=disabled` inicia sin mando. El puerto 8080 se reserva en loopback. Si hay conflicto, cierra la otra instancia. No abras puertos del router.
+- Sin mando, comprueba el puerto TCP 8081, que la red permita comunicación entre clientes y que no haya VPN interfiriendo. En la 0.1.0, reinicia CrabTV si cambia la IP. Sin ruta predeterminada indica la IPv4 privada de la interfaz con `CRABTV_IP=192.168.1.20 crabtv start`. Usa tu propia IP. `CRABTV_IP=disabled` inicia sin mando. El puerto 8080 se reserva en loopback. Si hay conflicto, cierra la otra instancia. No abras puertos del router.
 - Si falla una orden, devuelve el foco a Chrome. Las ventanas externas de GNOME se manejan con periféricos locales. Si una plataforma ignora las teclas multimedia, usa sus controles con el panel táctil. El soporte Unicode depende de X11, de la distribución y del campo activo.
 - Sonido y resolución se seleccionan en los paneles de GNOME. Revisa `wpctl status` y `xrandr --listmonitors`. Las políticas locales pueden denegar energía. No cambies permisos globales.
 - ViX, Netflix, HBO Max, Prime Video y Disney+ abren las webs oficiales. Comprueba compatibilidad regional, suscripción, Widevine y reproducción en cada cuenta. [Netflix documenta sus requisitos por navegador](https://help.netflix.com/en/node/30081). YouTube depende de códecs y aceleración. Stremio Web puede requerir su servicio local para ciertos contenidos. No se verificaron DRM, HDR, resolución máxima, aceleración ni reproducción de ninguna plataforma.
+
+## Recuperación en la candidata 0.1.1
+
+- Si aparece «Esperando red privada», puedes seguir usando el menú con el teclado. Al conectarse el equipo, escanea el QR actualizado. Si cambió la dirección, abre el nuevo enlace y solicita otro PIN.
+- Si el puerto 8081 está ocupado, identifica el proceso con `ss -ltnp 'sport = :8081'`. Cierra la otra instancia si es tuya. CrabTV vuelve a intentarlo automáticamente. Si el conflicto afecta al 8080 local, libera ese puerto y vuelve a iniciar CrabTV.
+- Si una orden tarda demasiado, espera el aviso antes de repetirla. Si se cierra Chrome por un fallo, CrabTV intenta recuperarlo hasta tres veces en un minuto. Si se agotan los intentos en modo TV, elige Ubuntu en la pantalla de acceso o usa Ctrl+Alt+F3, inicia sesión y ejecuta `sudo crabtv tv-off`.
+- Para revisar los puertos, el navegador, la sesión y el audio, ejecuta `crabtv doctor`.
 
 ## Desarrollo en Ubuntu o WSL2
 
@@ -51,7 +58,7 @@ Para transferir el paquete con SSH previamente autorizado, usa `scp *.deb SHA256
 
 ## Verificación y rendimiento
 
-El script de empaquetado extrae en un directorio temporal y repite xdg-on y xdg-off. CI añade reinstalación de la misma versión, Xvfb y retirada en un ejecutor desechable. Una actualización entre versiones diferentes sigue pendiente.
+El script de empaquetado extrae en un directorio temporal y repite xdg-on y xdg-off. CI añade reinstalación de la misma versión, Xvfb y retirada en un ejecutor desechable. El ensayo también instala la 0.1.0 firmada y comprueba que al actualizar al candidato se conserven el catálogo, el silencio y el autoinicio XDG. Usa una clave temporal para el candidato. Queda por verificar el recorrido desde Ajustes entre dos versiones públicas.
 
 Antes de uso diario, en Ubuntu 24.04 físico comprueba por separado arranque en frío, inicio de sesión, navegación a 720p, 1080p y 4K, cambio entre las siete plataformas, retorno, audio HDMI, texto con acentos, gestos desde Safari y Chrome, suspensión, reanudación, revocación, apagado y recuperación tras desactivar. Verifica también que un segundo teléfono sin PIN no tiene control.
 
