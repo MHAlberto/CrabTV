@@ -29,7 +29,7 @@ impl Source {
     pub fn address(self) -> Option<Ipv4Addr> {
         match self {
             Self::Mock => Some(Ipv4Addr::LOCALHOST),
-            Self::Fixed(ip) if ip.is_private() => Some(ip),
+            Self::Fixed(ip) if ip.is_private() => UdpSocket::bind((ip, 0)).ok().map(|_| ip),
             Self::Auto => {
                 let socket = UdpSocket::bind("0.0.0.0:0").ok()?;
                 socket.connect("192.0.2.1:80").ok()?;

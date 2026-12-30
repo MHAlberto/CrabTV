@@ -203,8 +203,8 @@ fn dispatch(site: &Site, token: &str, raw: &str) -> Result<Value> {
         } else {
             vec![]
         };
-        drop(guard);
         let Ok(mut desktop) = d.try_lock() else {
+            drop(guard);
             if matches!(
                 a,
                 Action::Click {
@@ -219,6 +219,7 @@ fn dispatch(site: &Site, token: &str, raw: &str) -> Result<Value> {
         if *site.retired.borrow() {
             return Ok(json!({"denied":true}));
         }
+        drop(guard);
         desktop.execute(a, &apps)?;
     }
     Ok(json!({"ok":true}))

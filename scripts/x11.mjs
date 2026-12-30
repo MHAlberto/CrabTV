@@ -19,8 +19,8 @@ try {
    window.command=payload=>new Promise((resolve,reject)=>{
      ws.onmessage=e=>resolve(JSON.parse(e.data))
      ws.onerror=()=>reject(Error('WebSocket'))
-     if(ws.readyState===1)ws.send(JSON.stringify(payload))
-     else ws.onopen=()=>ws.send(JSON.stringify(payload))
+     if(ws.readyState===1)ws.send(typeof payload==='string'?payload:JSON.stringify(payload))
+     else ws.onopen=()=>ws.send(typeof payload==='string'?payload:JSON.stringify(payload))
    })
    return window.command({op:'tv'}).then(msg=>{
      if(msg.mock!==false)throw Error('Se requiere controlador real')
@@ -54,14 +54,15 @@ try {
  await second.close()
  for(let n=0;n<20&&mask();n++)await sleep(100)
  assert.equal(mask(),0)
- const slow=page.evaluate(()=>window.command({op:'volume',mode:'Up'}))
- await sleep(300)
  const other=await browser.newPage()
  await other.goto('http://127.0.0.1:8080/health')
  await openChannel(other)
+ const slow=page.evaluate(()=>window.command({op:'volume',mode:'Up'})).catch(error=>({failure:error.message}))
+ await sleep(300)
  assert.ok((await other.evaluate(()=>window.command('ping'))).items)
  assert.equal((await other.evaluate(()=>window.command({op:'key',key:'Up'}))).busy,true)
- assert.equal((await slow).error,true)
+ const result=await slow
+ assert.equal(result.error,true,JSON.stringify(result))
  await other.close()
  // Only terminate the dedicated launcher child in this isolated fixture.
  const parent=execFileSync('ps',['-p',launcher,'-o','ppid='],{encoding:'utf8'}).trim()

@@ -50,6 +50,9 @@ try {
    await visibleQR(tv,'http://127.0.0.1:8081')
    assert.ok(await tv.evaluate(()=>document.documentElement.scrollHeight<=innerHeight))
  }
+ await tv.locator('[data-id=netflix]').focus()
+ for(const key of ['Right','Right','Right','Down','Left','Left','Left'])await tv.keyboard.press('Arrow'+key)
+ assert.equal(await tv.evaluate(()=>document.activeElement.dataset.id),'stremio')
  await tv.screenshot({path:'target/tv.png'})
  await tv.click('#issue')
  await tv.waitForSelector('#code:not(:empty)')
@@ -134,6 +137,12 @@ try {
  }
  channel.send(JSON.stringify({address:'',paired:false}))
  await probe.waitForSelector('#qr',{state:'hidden'})
+ channel.send(JSON.stringify({items:[],address:'http://10.0.0.2:8081'}))
+ await probe.waitForSelector('#issue:focus')
+ channel.send(JSON.stringify({items:[{id:'long',name:'A'.repeat(64)}]}))
+ await probe.waitForSelector('[data-id=long]')
+ await probe.locator('[data-id=long]').focus()
+ assert.ok(await probe.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  await probe.close()
  console.log('OK: acceso, navegación, vinculación, reconexión y revocación')
 } finally {

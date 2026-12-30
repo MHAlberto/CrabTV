@@ -190,7 +190,8 @@ function connect(code?:string){
  notice('Vinculación inválida o caducada. Solicita otro código.')
  ws.close();return
  }
- if(msg.busy){setDrag(false);notice('Otra acción sigue en curso. Inténtalo de nuevo.');return}
+ if((msg.error||msg.busy)&&drag){setDrag(false);send({op:'click',button:'Up'})}
+ if(msg.busy){notice('Otra acción sigue en curso. Inténtalo de nuevo.');return}
  if(tv&&typeof msg.address==='string')updateNetwork(msg.address,msg.network||'')
  if(msg.items)render(msg.items)
  if(msg.catalog)choices(msg.catalog)
@@ -198,7 +199,6 @@ function connect(code?:string){
  if(msg.invalid)feedback.textContent='Revisa que el nombre y la dirección HTTPS sean válidos y que no esté repetida.'
  if(msg.saved){feedback.textContent='Catálogo actualizado.';(el('#add') as HTMLFormElement).reset()}
  if(msg.bootError){el('#auto').textContent='Reintentar cambio de modo TV';el('#modeInfo').textContent='No se aplicó el cambio. Comprueba la autorización y que Ubuntu no tenga otro acceso automático.'}
- if(msg.error)setDrag(false)
  if(msg.error)return notice('No se pudo completar la acción. Comprueba la ventana activa y la sesión Xorg.')
  if(msg.apps){
  delay=500;ready=true;mock=msg.mock
