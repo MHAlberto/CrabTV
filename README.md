@@ -1,5 +1,7 @@
 # CrabTV
 
+[Instalación paso a paso](INSTALACION.md) · [Hoja de ruta](https://mhalberto.github.io/CrabTV/ruta/) · [Planes de desarrollo](planes/README.md)
+
 [Sitio web](https://mhalberto.github.io/CrabTV/) · [Descarga](https://github.com/MHAlberto/CrabTV/releases/latest) · [Contribuir](CONTRIBUTING.md)
 
 ![Pantalla de CrabTV en la prueba del navegador](site/images/tv.png)

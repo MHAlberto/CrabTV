@@ -66,3 +66,5 @@ h1{font-size:clamp(2.85rem,10vw,5rem)}
 aside{padding:1.5rem}
 .terminal{display:block;font-size:.86rem}
 }
+
+@media(max-width:900px){body:not(.plan) header{gap:.6rem;height:auto;min-height:72px;flex-wrap:wrap;padding-block:.8rem}body:not(.plan) nav{display:flex;order:3;width:100%;justify-content:space-between;gap:.5rem;font-size:.86rem;flex-wrap:wrap}}

@@ -1,0 +1,42 @@
+body.plan{padding-bottom:0}
+.plan main{width:min(88%,1060px);margin:clamp(2rem,6vw,6rem) auto}
+.plan h1{max-width:20ch;text-wrap:balance}
+.plan h2{font-size:clamp(1.65rem,3vw,2.6rem);margin:1.65em 0 .7em;letter-spacing:-.045em}
+.plan p,.plan li{max-width:72ch;font-size:clamp(1rem,1.4vw,1.18rem);line-height:1.6}
+.plan p{margin:1.1em 0}
+.plan ul{list-style:none;padding:0}
+.plan li{position:relative;padding:.8em 0 .8em 1.7em;border-top:1px solid #d8d7cb}
+.plan li:before{content:"";position:absolute;left:.18em;top:1.32em;width:.5em;height:.5em;background:#d94a34;border-radius:50%}
+.plan li.done:before{content:"✓";top:.8em;background:none;color:#067360;font-weight:800}
+.plan .track{padding:0;list-style:none;margin:3rem 0}
+.track a{display:grid;grid-template-columns:6em 1fr 9em 1em;align-items:center;gap:1rem;padding:1.3rem 1rem;text-decoration:none;border-top:1px solid #ccc8ba}
+.track a:hover,.track a:focus-visible{background:#f7eada}
+.track strong{font-size:1.3rem;letter-spacing:-.03em}
+.track small{display:block;margin-top:.2em;font-size:.95rem;color:#485366;line-height:1.45}
+.track b{font-variant-numeric:tabular-nums}
+.track em{font-size:.9rem;font-style:normal;font-weight:650}
+.track .current{color:white;background:#101928;border-radius:1rem}
+.current small{color:#cfdae8}
+.current em,.current b{color:#ff9d86}
+.track .current:hover,.track .current:focus-visible{background:#263753}
+.plan .turn{display:flex;justify-content:space-between;gap:1em;margin-top:3rem;border-top:1px solid;padding-top:1.5em}
+.plan footer{background:#101928;color:#fff}
+.plan .terminal{max-width:48rem;margin:1.3rem 0;flex-wrap:wrap}
+.plan .terminal pre{font-size:clamp(.82rem,1.6vw,1rem);overflow-wrap:anywhere}
+.plan .terminal button{min-height:44px}
+.plan .terminal button:focus-visible{outline-color:white}
+.plan a{overflow-wrap:anywhere}
+.plan .tag{color:#a03121;font-weight:700}
+.plan .actions{gap:1.2rem}
+@media(max-width:900px){
+.plan header{flex-wrap:wrap;height:auto;padding-block:1rem;gap:1rem}
+.plan .logo{font-size:1.4rem}.plan .logo img{width:40px}
+.plan nav{display:flex;order:3;width:100%;gap:1.2rem;font-size:.95rem}
+.plan .repo{font-size:.85rem}
+.track a{grid-template-columns:1fr auto;gap:.5rem;padding:1.25rem .8rem}
+.track a span{grid-column:1/-1;grid-row:2}
+.track i{display:none}
+.track strong{font-size:1.18rem}
+.plan h1{font-size:clamp(2.2rem,9vw,3.8rem)}
+.plan .turn{flex-wrap:wrap}
+}

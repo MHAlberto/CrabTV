@@ -11,7 +11,7 @@
 </head>
 <body>
 <header><a class="logo" href="#inicio"><img src="images/crabtv.png" alt="">CrabTV</a>
-<nav><a href="#pruebas">Capturas</a><a href="#instalar">Instalación</a><a href="#proyecto">Proyecto</a></nav>
+<nav><a href="#pruebas">Capturas</a><a href="#instalar">Instalación</a><a href="ruta/">Hoja de ruta</a><a href="#proyecto">Proyecto</a></nav>
 <a class="repo" href="https://github.com/MHAlberto/CrabTV">GitHub ↗</a></header>
 <main>
 <section id="inicio">
@@ -20,7 +20,7 @@
 <h1>Tu PC en la tele.<br>El mando en<br>tu móvil.</h1>
 <p>Conecta el PC por HDMI, abre CrabTV y escanea el QR. Elige qué ver desde el sofá sin instalar nada en el teléfono.</p>
 <div class="actions"><a class="button" data-download href="https://github.com/MHAlberto/CrabTV/releases/download/v0.1.0/crabtv_0.1.0_amd64.deb">Descargar <span data-version>0.1.0</span> ↓</a><button id="play">▶ &nbsp; Ver inicio</button></div>
-<a class="note" href="#instalar">Requisitos y pruebas pendientes ↓</a>
+<a class="note" href="instalar/">Cómo instalarlo paso a paso →</a>
 </div>
 <figure class="devices"><div class="screen"><img src="images/tv.png" alt="Pantalla de TV con las siete plataformas iniciales y el QR"></div><img class="phone" src="images/remote.png" alt="Mando móvil con cruceta y controles de reproducción"></figure>
 </section>
@@ -40,7 +40,7 @@
 <p>Descarga el <a data-download href="https://github.com/MHAlberto/CrabTV/releases/download/v0.1.0/crabtv_0.1.0_amd64.deb">paquete .deb</a> y su <a data-sums href="https://github.com/MHAlberto/CrabTV/releases/download/v0.1.0/SHA256SUMS">SHA256SUMS</a> en la misma carpeta. Abre ahí una terminal.</p>
 <div class="terminal"><pre id="commands">sha256sum -c SHA256SUMS &amp;&amp;
 sudo apt install ./crabtv_0.1.0_amd64.deb</pre><button id="copy">Copiar</button></div>
-<p>Abre CrabTV desde Aplicaciones. En Ajustes encontrarás el modo TV y el botón para buscar actualizaciones firmadas.</p></div>
+<p><a href="instalar/">Guía completa de instalación y recuperación →</a></p><p>Abre CrabTV desde Aplicaciones. En Ajustes encontrarás el modo TV y el botón para buscar actualizaciones firmadas.</p></div>
 <aside>
 <h3>Antes de activarlo</h3>
 <p>El inicio automático da acceso a tu cuenta a quien encienda el PC. Usa una cuenta dedicada. El mando funciona por HTTP sin cifrar en tu red privada. Escribe las contraseñas en el PC.</p>
@@ -51,8 +51,8 @@ sudo apt install ./crabtv_0.1.0_amd64.deb</pre><button id="copy">Copiar</button>
 <section id="proyecto"><h2>Acerca de CrabTV</h2>
 <p>El PC ejecuta las plataformas. El móvil solo envía órdenes por la red local. CrabTV reúne un servidor en Rust, una interfaz para TV y un mando web. El escritorio de Ubuntu sigue instalado.</p>
 <p>Proyecto de <a href="https://github.com/MHAlberto">@MHAlberto</a>. Puedes ayudar probando el arranque en distintos equipos, documentando la compatibilidad o proponiendo cambios.</p>
-<div class="links"><a href="https://github.com/MHAlberto/CrabTV/graphs/contributors">Contribuidores ↗</a> <a href="https://github.com/MHAlberto/CrabTV/blob/main/CONTRIBUTING.md">Cómo colaborar ↗</a> <a href="https://github.com/MHAlberto/CrabTV/issues">Reportar un problema ↗</a></div>
+<div class="links"><a href="ruta/">Hoja de ruta →</a><a href="https://github.com/MHAlberto/CrabTV/graphs/contributors">Contribuidores ↗</a> <a href="https://github.com/MHAlberto/CrabTV/blob/main/CONTRIBUTING.md">Cómo colaborar ↗</a> <a href="https://github.com/MHAlberto/CrabTV/issues">Reportar un problema ↗</a></div>
 </section></main>
-<footer>CrabTV <span data-version>0.1.0</span> · <a href="https://github.com/MHAlberto/CrabTV/releases">Versiones y firmas</a> · <a href="https://github.com/MHAlberto/CrabTV/actions">Pruebas automáticas</a></footer>
+<footer><a href="ruta/">Hoja de ruta</a> · CrabTV <span data-version>0.1.0</span> · <a href="https://github.com/MHAlberto/CrabTV/releases">Versiones y firmas</a> · <a href="https://github.com/MHAlberto/CrabTV/actions">Pruebas automáticas</a></footer>
 <dialog><button id="close">Cerrar ×</button><video controls playsinline preload="none" poster="images/start.png" src="images/preview.mp4" aria-label="Demostración del inicio de CrabTV con sonido"></video></dialog>
 </body></html>
