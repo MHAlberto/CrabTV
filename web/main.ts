@@ -34,6 +34,17 @@ function drawQR(address:string){
  for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(qr.isDark(i,j))ctx.fillRect((j+4)*12,(i+4)*12,12,12)
  }
 }
+let address=''
+let network=''
+function updateNetwork(next:string,message:string){
+ network=message
+ if(next===address)return
+ address=next
+ if(link.open){expires=0;link.close()}
+ if(next)drawQR(next)
+ if(!next&&document.activeElement===issue)el('#settings').focus()
+ issue.hidden=!next
+}
 function mode(name:string){
  if(drag){send({op:'click',button:'Up'});setDrag(false)}
  el('#wheel').hidden=name!=='keys'
@@ -90,6 +101,8 @@ function render(apps:App[]){
  if(shown===key)return
  shown=key
  const list=el((tv?'#tv':'#phone')+' .apps')
+ const selected=(document.activeElement as HTMLElement)?.dataset.id||sessionStorage.getItem('selection')
+ const restoreIssue=document.activeElement===issue
  list.replaceChildren()
  for(const app of apps){
  const b=document.createElement('button')
@@ -97,11 +110,20 @@ function render(apps:App[]){
  const img=icon(app)
  if(img)b.replaceChildren(img)
  else placeholder(b,app)
- b.onfocus=()=>{el('#hint').textContent=app.name}
+ b.onfocus=()=>{if(tv){el('#hint').textContent=app.name;sessionStorage.setItem('selection',app.id)}}
  b.onclick=()=>send({op:'open',id:app.id})
  list.append(b)
  }
- if(tv){list.append(issue);if(!dialog.open)(list.querySelector('button')||el('#settings')).focus()}
+ if(tv){
+ list.classList.toggle('compact',apps.length>7)
+ list.insertBefore(issue,list.children[13]||null)
+ if(!dialog.open&&!link.open){
+ const previous=Array.from(list.querySelectorAll('button')).find(b=>b.dataset.id===selected)
+ const first=list.querySelector<HTMLButtonElement>('button:not([hidden])')
+ const target=restoreIssue&&!issue.hidden?issue:previous||first||el('#settings')
+ target.focus()
+ }
+ }
 
 }
 function choices(apps:App[]){
@@ -154,6 +176,7 @@ function connect(code?:string){
  if(socket!==ws)return
  ready=false
  setDrag(false)
+ if(tv)updateNetwork('','Sin conexión')
  state.textContent='Sin conexión'
  retry=window.setTimeout(()=>connect(),delay)
  delay=Math.min(delay*2,8000)
@@ -167,12 +190,15 @@ function connect(code?:string){
  notice('Vinculación inválida o caducada. Solicita otro código.')
  ws.close();return
  }
+ if(msg.busy){setDrag(false);notice('Otra acción sigue en curso. Inténtalo de nuevo.');return}
+ if(tv&&typeof msg.address==='string')updateNetwork(msg.address,msg.network||'')
  if(msg.items)render(msg.items)
  if(msg.catalog)choices(msg.catalog)
  if(msg.update)el('#modeInfo').textContent=msg.update
  if(msg.invalid)feedback.textContent='Revisa que el nombre y la dirección HTTPS sean válidos y que no esté repetida.'
  if(msg.saved){feedback.textContent='Catálogo actualizado.';(el('#add') as HTMLFormElement).reset()}
  if(msg.bootError){el('#auto').textContent='Reintentar cambio de modo TV';el('#modeInfo').textContent='No se aplicó el cambio. Comprueba la autorización y que Ubuntu no tenga otro acceso automático.'}
+ if(msg.error)setDrag(false)
  if(msg.error)return notice('No se pudo completar la acción. Comprueba la ventana activa y la sesión Xorg.')
  if(msg.apps){
  delay=500;ready=true;mock=msg.mock
@@ -181,9 +207,7 @@ function connect(code?:string){
  setSound(msg.sound)
  if(msg.dedicated)el('#quit').textContent='Cerrar sesión'
  if(tv&&performance.now()>1600)boot.hidden=true
- if(tv&&msg.address)drawQR(msg.address)
- if(tv&&!msg.address)el('#hint').textContent='Sin red privada'
- el('#issue').hidden=!msg.address
+
  el('#about').textContent='CrabTV '+msg.version+' · MHAlberto · github.com/MHAlberto/CrabTV'
  render(msg.apps)
  send('ping')
@@ -195,7 +219,7 @@ function connect(code?:string){
  }
  if(msg.pin){expires=Date.now()+120000;el('#code').textContent=msg.pin;tick();link.showModal()}
  if(tv&&typeof msg.paired==='boolean'){
- state.textContent=(mock?'Simulación · ':'')+(msg.paired?'Mando vinculado':'Sin mando vinculado')
+ state.textContent=(mock?'Simulación · ':'')+(network||(msg.paired?'Mando vinculado':'Sin mando vinculado'))
  if(!msg.pending){expires=0;link.close()}
  }
  }
@@ -265,6 +289,6 @@ function tick(){
  if(expires)el('#count').textContent='Caduca en '+Math.ceil((expires-Date.now())/1000)+' s · HTTP sin cifrar'
 }
 tick();setInterval(tick,1000)
-setInterval(()=>{if(ready)send('ping')},5000)
+setInterval(()=>{if(ready)send('ping')},tv?2000:5000)
 window.addEventListener('pageshow',e=>{if(e.persisted)connect()})
 connect()

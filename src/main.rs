@@ -1,7 +1,8 @@
 mod boot;
 mod catalog;
 mod desktop;
-use anyhow::{Result, bail};
+mod network;
+use anyhow::{Context, Result, bail};
 use axum::{
     Router,
     extract::{
@@ -55,7 +56,8 @@ impl Pairing {
 }
 struct Core {
     auth: Pairing,
-    desktop: Option<Desktop>,
+    desktop: Option<Arc<Mutex<Desktop>>>,
+    network: &'static str,
     apps: Vec<App>,
     remote: String,
 }
@@ -65,6 +67,7 @@ struct Site {
     host: String,
     local: bool,
     slots: Arc<Semaphore>,
+    retired: tokio::sync::watch::Receiver<bool>,
 }
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
@@ -80,7 +83,7 @@ fn access(headers: &HeaderMap, host: &str) -> bool {
             .is_some_and(|v| v == format!("http://{host}").as_str())
 }
 async fn upgrade(State(site): State<Site>, headers: HeaderMap, ws: WebSocketUpgrade) -> Response {
-    if !access(&headers, &site.host) {
+    if *site.retired.borrow() || !access(&headers, &site.host) {
         return StatusCode::FORBIDDEN.into_response();
     }
     let Ok(slot) = site.slots.clone().try_acquire_owned() else {
@@ -109,6 +112,9 @@ async fn send(s: &mut WebSocket, data: Value) -> Result<()> {
 }
 fn login(site: &Site, login: Login) -> Option<(String, Value)> {
     let mut c = site.core.lock().ok()?;
+    if *site.retired.borrow() {
+        return None;
+    }
     let token = match login {
         Login::Tv if site.local => String::new(),
         Login::Pair { code } if !site.local => c.auth.pair(&code)?,
@@ -117,19 +123,19 @@ fn login(site: &Site, login: Login) -> Option<(String, Value)> {
     };
     Some((
         token.clone(),
-        json!({"token":token,"version":env!("CARGO_PKG_VERSION"),"apps":catalog::visible(&c.apps),"catalog":if site.local{Some(&c.apps)}else{None},"address":c.remote,"auto":boot::active(),"dedicated":std::env::var_os("CRABTV_SESSION").is_some(),"sound":desktop::config().is_ok_and(|p|!p.join("muted").exists()),"mock":c.desktop.is_none()}),
+        json!({"token":token,"version":env!("CARGO_PKG_VERSION"),"apps":catalog::visible(&c.apps),"catalog":if site.local{Some(&c.apps)}else{None},"address":c.remote,"network":c.network,"auto":boot::active(),"dedicated":std::env::var_os("CRABTV_SESSION").is_some(),"sound":desktop::config().is_ok_and(|p|!p.join("muted").exists()),"mock":c.desktop.is_none()}),
     ))
 }
 fn dispatch(site: &Site, token: &str, raw: &str) -> Result<Value> {
     let mut guard = site.core.lock().map_err(|_| anyhow::anyhow!("Estado"))?;
     let c = &mut *guard;
-    if !site.local && !c.auth.valid(token) {
+    if *site.retired.borrow() || (!site.local && !c.auth.valid(token)) {
         return Ok(json!({"denied":true}));
     }
     match raw {
         "ping" => {
             return Ok(
-                json!({"items":catalog::visible(&c.apps),"pending":c.auth.pin.as_ref().is_some_and(|(_,end,n)| *end>Instant::now() && *n>0),"paired":c.auth.token.as_ref().is_some_and(|(t,_)|c.auth.valid(t))}),
+                json!({"address":c.remote,"network":c.network,"items":catalog::visible(&c.apps),"pending":c.auth.pin.as_ref().is_some_and(|(_,end,n)| *end>Instant::now() && *n>0),"paired":c.auth.token.as_ref().is_some_and(|(t,_)|c.auth.valid(t))}),
             );
         }
         "cancel" if site.local => {
@@ -139,9 +145,9 @@ fn dispatch(site: &Site, token: &str, raw: &str) -> Result<Value> {
         "issue" if site.local => return Ok(json!({"pin":c.auth.issue()})),
         "revoke" if site.local => {
             c.auth = Pairing::default();
-            if let Some(d) = &mut c.desktop {
-                d.release()
-            }
+            let desktop = c.desktop.clone();
+            drop(guard);
+            release(desktop);
             return Ok(json!({"paired":false}));
         }
         _ => (),
@@ -191,12 +197,49 @@ fn dispatch(site: &Site, token: &str, raw: &str) -> Result<Value> {
         }
         return Ok(json!({"ok":true,"auto":on,"changed":true}));
     }
-    if let Some(d) = &mut c.desktop {
-        d.execute(a, &c.apps)?;
+    if let Some(d) = c.desktop.clone() {
+        let apps = if matches!(a, Action::Open { .. }) {
+            c.apps.clone()
+        } else {
+            vec![]
+        };
+        drop(guard);
+        let Ok(mut desktop) = d.try_lock() else {
+            return Ok(json!({"busy":true}));
+        };
+        if *site.retired.borrow() {
+            return Ok(json!({"denied":true}));
+        }
+        desktop.execute(a, &apps)?;
     }
     Ok(json!({"ok":true}))
 }
-async fn session(site: Site, mut s: WebSocket) -> Result<()> {
+fn release(desktop: Option<Arc<Mutex<Desktop>>>) {
+    if let Some(d) = desktop
+        && let Ok(mut d) = d.lock()
+    {
+        d.release()
+    }
+}
+async fn session(site: Site, s: WebSocket) -> Result<()> {
+    let mut stop = site.retired.clone();
+    if *stop.borrow() {
+        return Ok(());
+    }
+    tokio::select! {
+        _=stop.changed()=>Ok(()),
+        r=connected(site,s)=>r
+    }
+}
+struct DragGuard(Option<Arc<Mutex<Desktop>>>);
+impl Drop for DragGuard {
+    fn drop(&mut self) {
+        if let Some(d) = self.0.take() {
+            tokio::task::spawn_blocking(move || release(Some(d)));
+        }
+    }
+}
+async fn connected(site: Site, mut s: WebSocket) -> Result<()> {
     let first = read(&mut s, 8).await?;
     let request = serde_json::from_str(&first)?;
     let ctx = site.clone();
@@ -208,6 +251,11 @@ async fn session(site: Site, mut s: WebSocket) -> Result<()> {
         static SOUND: std::sync::Once = std::sync::Once::new();
         SOUND.call_once(desktop::startup_sound);
     }
+    let _drag = DragGuard(if site.local {
+        None
+    } else {
+        site.core.lock().ok().and_then(|c| c.desktop.clone())
+    });
     send(&mut s, hello).await?;
     let mut start = Instant::now();
     let mut count = 0;
@@ -228,12 +276,6 @@ async fn session(site: Site, mut s: WebSocket) -> Result<()> {
         if send(&mut s, reply.clone()).await.is_err() || reply.get("denied").is_some() {
             break;
         }
-    }
-    if !site.local
-        && let Ok(mut c) = site.core.lock()
-        && let Some(d) = &mut c.desktop
-    {
-        d.release()
     }
     Ok(())
 }
@@ -296,17 +338,6 @@ fn routes(site: Site) -> Router {
  h.insert("cache-control","no-store".parse().unwrap());res
  })).with_state(site)
 }
-fn address() -> Option<Ipv4Addr> {
-    if let Ok(ip) = std::env::var("CRABTV_IP") {
-        return ip.parse::<Ipv4Addr>().ok().filter(Ipv4Addr::is_private);
-    }
-    let socket = UdpSocket::bind("0.0.0.0:0").ok()?;
-    socket.connect("192.0.2.1:80").ok()?;
-    match socket.local_addr().ok()?.ip() {
-        std::net::IpAddr::V4(ip) if ip.is_private() => Some(ip),
-        _ => None,
-    }
-}
 #[tokio::main(worker_threads = 2)]
 async fn main() -> Result<()> {
     let cmd = std::env::args().nth(1).unwrap_or_else(|| "start".into());
@@ -334,63 +365,37 @@ async fn main() -> Result<()> {
         _ => bail!("crabtv start|mock|tv-on|tv-off|enable|disable|doctor|version"),
     }
     let mock = cmd == "mock";
-    let tv = TcpListener::bind("127.0.0.1:8080").await?;
-    let ip = if mock {
-        Some(Ipv4Addr::LOCALHOST)
-    } else {
-        address()
-    };
-    let lan = if let Some(ip) = ip {
-        Some(TcpListener::bind((ip, 8081)).await?)
-    } else {
-        None
-    };
-    let remote = lan
-        .as_ref()
-        .and_then(|l| l.local_addr().ok())
-        .map(|a| format!("http://{a}"))
-        .unwrap_or_default();
+    let source = network::Source::configured(mock, std::env::var("CRABTV_IP").ok());
+    let tv = TcpListener::bind("127.0.0.1:8080").await.context(
+        "No se pudo abrir 8080. Cierra otra instancia de CrabTV o libera el puerto local.",
+    )?;
     let apps = desktop::apps()?;
     let desktop = if mock {
         None
     } else {
-        Some(Desktop::start("127.0.0.1:8080")?)
+        Some(Arc::new(Mutex::new(Desktop::start("127.0.0.1:8080")?)))
     };
     let core = Arc::new(Mutex::new(Core {
         auth: Pairing::default(),
-        desktop,
+        desktop: desktop.clone(),
         apps,
-        remote,
+        remote: String::new(),
+        network: "Esperando red privada",
     }));
-    for (listener, local) in [(Some(tv), true), (lan, false)] {
-        if let Some(l) = listener {
-            let host = l.local_addr()?.to_string();
-            println!("http://{host}{}", if local { "/tv" } else { "" });
-            let router = routes(Site {
-                core: core.clone(),
-                host,
-                local,
-                slots: Arc::new(Semaphore::new(12)),
-            });
-            tokio::spawn(async move {
-                if axum::serve(l, router).await.is_err() {
-                    eprintln!("Servidor detenido")
-                }
-            });
-        }
-    }
+    let mut remote = network::Remote::default();
+    let local = network::Server::start(tv, &core, true)?;
     loop {
-        tokio::select! {_=tokio::signal::ctrl_c()=>break,_=tokio::time::sleep(Duration::from_secs(1))=>{}}
-        if let Ok(mut c) = core.try_lock()
-            && let Some(d) = &mut c.desktop
+        remote.refresh(&core, source, 8081).await?;
+        tokio::select! {_=tokio::signal::ctrl_c()=>break,_=tokio::time::sleep(Duration::from_secs(2))=>{}}
+        if let Some(d) = &desktop
+            && let Ok(mut d) = d.try_lock()
             && !d.running()
         {
             break;
         }
     }
-    if let Ok(mut c) = core.lock() {
-        c.desktop.take();
-    }
+    remote.stop().await;
+    local.stop().await;
     Ok(())
 }
 #[cfg(test)]

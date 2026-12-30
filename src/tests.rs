@@ -49,10 +49,12 @@ fn remote_permissions() {
             desktop: None,
             apps: desktop::registry(include_str!("../apps.json")).unwrap(),
             remote: String::new(),
+            network: "",
         })),
         host: "192.168.0.1:8081".into(),
         local: false,
         slots: Arc::new(Semaphore::new(1)),
+        retired: tokio::sync::watch::channel(false).1,
     };
     let key = r#"{"op":"key","key":"Up"}"#;
     assert!(login(&s, Login::Tv).is_none());
@@ -74,4 +76,66 @@ fn remote_permissions() {
     }
     s.core.lock().unwrap().auth = Pairing::default();
     assert_eq!(dispatch(&s, &t, key).unwrap()["denied"], true);
+}
+#[test]
+fn late_network_updates_tv() {
+    let tv = Site {
+        core: Arc::new(Mutex::new(Core {
+            auth: Pairing::default(),
+            desktop: None,
+            apps: vec![],
+            remote: String::new(),
+            network: "",
+        })),
+        host: "127.0.0.1:8080".into(),
+        local: true,
+        slots: Arc::new(Semaphore::new(1)),
+        retired: tokio::sync::watch::channel(false).1,
+    };
+    let (_, hello) = login(&tv, Login::Tv).unwrap();
+    assert_eq!(hello["address"], "");
+    for address in ["http://192.168.1.20:8081", "http://10.0.0.2:8081", ""] {
+        tv.core.lock().unwrap().remote = address.into();
+        assert_eq!(dispatch(&tv, "", "ping").unwrap()["address"], address);
+    }
+}
+
+#[tokio::test]
+async fn occupied_then_recovered() {
+    use network::{Remote, Source};
+    let core = Arc::new(Mutex::new(Core {
+        desktop: None,
+        apps: vec![],
+        remote: String::new(),
+        network: "",
+        auth: Pairing::default(),
+    }));
+    let mut service = Remote::default();
+    let occupied = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = occupied.local_addr().unwrap();
+    for source in [Source::Disabled, Source::Mock] {
+        service.refresh(&core, source, addr.port()).await.unwrap();
+        assert!(core.lock().unwrap().remote.is_empty());
+    }
+    assert!(core.lock().unwrap().network.contains("ocupado"));
+    drop(occupied);
+    service
+        .refresh(&core, Source::Mock, addr.port())
+        .await
+        .unwrap();
+    assert_eq!(core.lock().unwrap().remote, format!("http://{addr}"));
+    let _socket = tokio::net::TcpStream::connect(addr).await.unwrap();
+    service
+        .refresh(&core, Source::Disabled, addr.port())
+        .await
+        .unwrap();
+    assert!(core.lock().unwrap().remote.is_empty());
+    assert!(TcpListener::bind(addr).await.is_ok());
+    for ip in ["0.0.0.0", "8.8.8.8", "127.0.0.1", "disabled", "bad"] {
+        assert_eq!(Source::configured(false, Some(ip.into())).address(), None);
+    }
+    assert_eq!(
+        Source::configured(true, Some("192.168.1.4".into())).address(),
+        Some(Ipv4Addr::LOCALHOST)
+    );
 }
